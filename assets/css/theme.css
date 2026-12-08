@@ -1,0 +1,121 @@
+/* =========================================================
+   대한민국 수석교사 — 디자인 토큰 (theme.css)
+   - 작업 지시서 2.3의 제안 색상과 cap89-style 구성 원칙을 결합
+   - 색상은 이 파일에서만 바꾸면 사이트 전체에 반영됩니다.
+   ========================================================= */
+:root{
+  /* 기본 색 */
+  --bg:#F8FAF7;              /* 따뜻한 미색 배경 */
+  --ink:#1F3446;             /* 본문·제목 (네이비) */
+  --ink-2:#4A5F6E;           /* 보조 텍스트 (세이지 네이비) */
+  --ink-3:#6B7C86;           /* 흐린 텍스트 — 흰 배경 대비 4.5:1 이상 */
+  --primary:#254C67;         /* 주색 */
+  --primary-hover:#1A3A50;
+  --primary-soft:rgba(37,76,103,.10);
+  --sage:#5E8C7A;            /* 세이지 */
+  --amber:#C98A2B;           /* 강조 (따뜻한 호박색) */
+  --danger:#B4423A;
+  --success:#2F7D62;
+
+  /* 파스텔 카드 */
+  --mint:#DDECE5;
+  --peach:#F8E8CC;
+  --lavender:#E4E4F5;
+  --blue:#DFEBF8;
+
+  /* 면·선·그림자 */
+  --surface:#FFFFFF;
+  --surface-2:#F2F5F1;
+  --surface-3:#E6ECE6;
+  --panel:rgba(255,255,255,.78);
+  --panel-line:rgba(255,255,255,.95);
+  --hairline:rgba(31,52,70,.09);
+  --line-2:rgba(31,52,70,.16);
+  --shadow:0 18px 48px rgba(37,76,103,.12);
+  --shadow-sm:0 6px 20px rgba(37,76,103,.08);
+
+  /* 모서리·글꼴 */
+  --r-xl:24px; --r-lg:20px; --r-md:16px; --r-sm:12px; --r-pill:999px;
+  --font:"Noto Sans KR","Apple SD Gothic Neo",Pretendard,system-ui,sans-serif;
+
+  /* 레이아웃: PC 콘텐츠 폭 약 85%, 모바일 100% */
+  --content-w:85%;
+  --content-max:1360px;
+  --gutter:16px;
+  --header-h:72px;
+
+  --grad-text:linear-gradient(100deg,#254C67 0%,#3E8A8A 55%,#C98A2B 100%);
+}
+
+/* Lucian UX/UI 토큰 매핑 (lucian-uxui 스킬 지침: --ux-* 를 사이트 팔레트에 연결) */
+:root{
+  color-scheme:light;
+  --ux-page:var(--bg);
+  --ux-surface:#FFFFFF;
+  --ux-surface-2:var(--surface-2);
+  --ux-surface-3:var(--surface-3);
+  --ux-ink:var(--ink);
+  --ux-ink-2:var(--ink-2);
+  --ux-ink-3:var(--ink-3);
+  --ux-line:var(--hairline);
+  --ux-line-2:var(--line-2);
+  --ux-accent:var(--primary);
+  --ux-accent-2:#3E8A8A;
+  --ux-accent-soft:var(--primary-soft);
+  --ux-accent-ink:#FFFFFF;
+  --ux-mint:var(--success);
+  --ux-warn:var(--amber);
+  --ux-danger:var(--danger);
+  --ux-glass:var(--panel);
+  --ux-glass-line:var(--panel-line);
+  --ux-shadow:rgba(37,76,103,.12);
+  --ux-shadow-strong:rgba(37,76,103,.28);
+  --ux-grad:var(--grad-text);
+  --ux-ease:cubic-bezier(.2,.8,.2,1);
+  --ux-spring:cubic-bezier(.34,1.45,.64,1);
+}
+
+/* Lucian UX/UI 공통 .ux 기본 규칙 (MIT License (c) 2026 Seokwoooo) */
+.ux,.ux *,.ux *::before,.ux *::after{box-sizing:border-box}
+.ux{font-family:var(--font);color:var(--ux-ink);-webkit-font-smoothing:antialiased;letter-spacing:-.01em;-webkit-tap-highlight-color:transparent;word-break:keep-all;overflow-wrap:break-word}
+:where(.ux) :is(button,input,textarea,select){font:inherit;color:inherit}
+:where(.ux) button{cursor:pointer}
+.ux :focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.ux [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  .ux,.ux *,.ux *::before,.ux *::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}
+
+/* ---------- 기본 ---------- */
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-padding-top:calc(var(--header-h) + 12px)}
+body{
+  margin:0;font-family:var(--font);font-size:16px;font-weight:400;line-height:1.7;color:var(--ink);
+  word-break:keep-all;overflow-wrap:break-word;
+  background:
+    radial-gradient(circle at 10% 12%, rgba(221,236,229,.9), transparent 30%),
+    radial-gradient(circle at 92% 8%, rgba(248,232,204,.8), transparent 28%),
+    radial-gradient(circle at 80% 85%, rgba(228,228,245,.7), transparent 30%),
+    var(--bg);
+  background-attachment:fixed;
+}
+h1,h2,h3,h4{margin:0;font-weight:700;line-height:1.35;letter-spacing:-.025em;color:var(--ink)}
+p{margin:0}
+a{color:var(--primary);text-underline-offset:3px}
+a:hover{color:var(--primary-hover)}
+img{max-width:100%;height:auto}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid #3E8A8A;outline-offset:2px;border-radius:6px}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.skip-link{position:absolute;left:12px;top:-60px;z-index:200;padding:10px 16px;border-radius:var(--r-sm);background:var(--primary);color:#fff;font-weight:600;text-decoration:none}
+.skip-link:focus{top:12px;color:#fff}
+
+.container{width:var(--content-w);max-width:var(--content-max);margin:0 auto}
+@media (max-width:1024px){ :root{--content-w:calc(100% - 48px)} }
+@media (max-width:520px){ :root{--content-w:calc(100% - 32px);--header-h:64px} body{font-size:15.5px} }
+
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translate(10px,-18px)}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important;scroll-behavior:auto!important}
+}

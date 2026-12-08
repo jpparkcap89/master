@@ -1,0 +1,8 @@
+# 비밀값·로컬 파일은 커밋하지 않습니다
+.env
+*.local
+.clasp.json
+.clasprc.json
+node_modules/
+.DS_Store
+test-results/

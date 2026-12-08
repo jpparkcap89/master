@@ -1,0 +1,11 @@
+{
+  "name": "masterteacher",
+  "private": true,
+  "description": "대한민국 수석교사 웹사이트 (GitHub Pages + Google Apps Script)",
+  "scripts": {
+    "build": "node tools/build-pages.mjs",
+    "test": "node --test tests/backend.test.js",
+    "test:e2e": "node tests/e2e.js",
+    "serve": "python3 -m http.server 8080"
+  }
+}
