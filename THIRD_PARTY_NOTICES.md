@@ -1,7 +1,7 @@
 # 제3자 구성 요소 고지
 
 ## Lucian UX/UI Prompt
-- 사용 요소: #435 토스트 알림, #424 FAQ 아코디언, #449 페이지 번호
+- 사용 요소: #435 토스트 알림, #424 FAQ 아코디언, #449 페이지 번호, #372 경험치 레벨 업(배움 성장 진행 표시로 변형), #461 탑승권(카드 기울기)·#119 다층 그림자(카드 마우스 오버)
 - 위치: `assets/css/lucian.css`, `assets/js/lucian.js`, `assets/css/theme.css`(.ux 기본 규칙)
 - 출처: https://github.com/Seokwoooo/lucian-uxui · https://lucianlabs.dev/uxui-prompt/
 

@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const TX = require('../assets/js/taxonomy.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.masterteacher.kr';
-const VERSION = '20261208';
+const VERSION = '20261208b';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -529,7 +529,7 @@ pages.push({
   <h2 id="copyright">3. 저작권 정책</h2>
   <ul><li>게시 자료의 저작권은 작성자와 발행기관에 있으며, 자료마다 표시된 <strong>이용 조건</strong>을 따릅니다.</li><li>공식 기관 문서는 원문을 무단 복제하지 않고 원문 링크나 허락된 자료로 안내합니다.</li><li>저작권 침해가 의심되는 자료는 문의처로 알려 주시면 확인 후 비공개 처리합니다.</li></ul>
   <h2 id="oss">4. 오픈소스 고지</h2>
-  <p>이 사이트의 일부 화면 요소(토스트 알림 #435, FAQ 아코디언 #424, 페이지 번호 #449)는 <a href="https://github.com/Seokwoooo/lucian-uxui" target="_blank" rel="noopener noreferrer">Lucian UX/UI Prompt</a>를 바탕으로 합니다. MIT License, Copyright (c) 2026 Seokwoooo.</p>
+  <p>이 사이트의 일부 화면 요소(토스트 알림 #435, FAQ 아코디언 #424, 페이지 번호 #449, 배움 성장 진행 표시 #372)는 <a href="https://github.com/Seokwoooo/lucian-uxui" target="_blank" rel="noopener noreferrer">Lucian UX/UI Prompt</a>를 바탕으로 합니다. MIT License, Copyright (c) 2026 Seokwoooo.</p>
   <p>글꼴: Noto Sans KR (SIL Open Font License 1.1).</p>
 </div></div></section>`
 });

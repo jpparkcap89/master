@@ -33,27 +33,17 @@
       root.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">🔌</span><strong>운영 API가 연결되지 않았습니다</strong><p>assets/js/config.js 의 API_URL 에 GAS 웹앱 /exec 주소를 넣어야 관리 기능을 쓸 수 있습니다. 자세한 방법은 docs/설치_배포_가이드.md 를 보세요.</p></div>';
       return;
     }
-    root.innerHTML = '<div class="panel" style="max-width:420px;margin:0 auto;text-align:center">' +
-      '<h2 style="font-size:20px">관리자 로그인</h2>' +
-      '<p class="section-desc" style="margin:8px 0 18px">관리자 비밀번호를 입력해 주세요.</p>' +
-      (msg ? '<div class="notice-bar" role="alert" style="margin-bottom:14px;text-align:left">' + U.esc(msg) + '</div>' : '') +
-      '<form id="pw-login" style="display:flex;flex-direction:column;gap:10px;text-align:left">' +
-      '<label for="admin-pw" class="sr-only">관리자 비밀번호</label>' +
-      '<input id="admin-pw" name="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="비밀번호" ' +
-      'style="width:100%;padding:12px 14px;border:1px solid rgba(0,0,0,.15);border-radius:12px;font:inherit">' +
-      '<button type="submit" class="btn btn-primary">로그인</button></form>' +
-      (CFG.GOOGLE_CLIENT_ID ? '<p class="section-desc" style="margin:18px 0 10px">또는</p><div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div>' : '') +
-      '</div>';
-    var form = document.getElementById('pw-login'), input = document.getElementById('admin-pw');
-    input.focus();
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var pw = input.value;
-      if (!pw) { input.focus(); return; }
-      var btn = form.querySelector('button'); btn.disabled = true; btn.textContent = '확인 중…';
-      MT.api.post('adminLogin', { password: pw }, '').then(function (r) {
-        idToken = r.token; saveSession(r.token); me = r.user; renderShell();
-      }).catch(function (e) { renderLogin(e.message || '로그인하지 못했습니다.'); });
+    root.innerHTML = (msg ? '<div class="notice-bar" role="alert" style="max-width:340px;margin:0 auto 14px">' + U.esc(msg) + '</div>' : '') +
+      '<div id="grow-login"></div>' +
+      (CFG.GOOGLE_CLIENT_ID ? '<p class="section-desc" style="text-align:center;margin:18px 0 10px">또는</p><div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div>' : '');
+    // Lucian #372 이식: 비밀번호를 확인하는 동안 성장 막대가 차오르고, 성공하면 '나무'로 레벨 업한 뒤 관리 화면을 엽니다.
+    MT.grow.login(document.getElementById('grow-login'), function (pw) {
+      MT.grow.suppress++;
+      var req = MT.api.post('adminLogin', { password: pw }, '');
+      req.then(function () { MT.grow.suppress--; }, function () { MT.grow.suppress--; });
+      return req.then(function (r) {
+        return function () { idToken = r.token; saveSession(r.token); me = r.user; renderShell(); };
+      });
     });
     if (CFG.GOOGLE_CLIENT_ID) {
       loadGsi().then(function () {

@@ -58,7 +58,8 @@
       .catch(function () { throw new ApiError('NETWORK', MESSAGES.NETWORK); })
       .then(parse)
       .then(function (v) { cache[key] = { t: Date.now(), v: v }; return v; });
-    return withTimeout(p, CFG.REQUEST_TIMEOUT_MS);
+    p = withTimeout(p, CFG.REQUEST_TIMEOUT_MS);
+    return MT.grow ? MT.grow.track(p) : p;
   }
 
   function remotePost(action, payload, idToken, requestId) {
@@ -67,7 +68,8 @@
       method: 'POST', redirect: 'follow', credentials: 'omit',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body
     }).catch(function () { throw new ApiError('NETWORK', MESSAGES.NETWORK); }).then(parse);
-    return withTimeout(p, CFG.REQUEST_TIMEOUT_MS * 2);
+    p = withTimeout(p, CFG.REQUEST_TIMEOUT_MS * 2);
+    return MT.grow ? MT.grow.track(p) : p;
   }
 
   function clean(params) {

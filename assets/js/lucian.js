@@ -4,6 +4,10 @@
    - #435 토스트 알림  → MT.toast(message, {type, undo})
    - #424 FAQ 아코디언 → MT.faq(container, [{q, a}])
    - #449 페이지 번호  → MT.pager(container, {total, current, onChange})
+   - #372 경험치 레벨 업 → MT.grow (배움 성장 진행 표시: 씨앗→새싹→잎→나무)
+       MT.grow.login(container, onSubmit) : 관리자 로그인 카드
+       MT.grow.track(promise)              : 데이터를 불러오는 동안 헤더 아래 작은 성장 막대
+   - #461 탑승권 기울기 + #119 다층 그림자 → 카드에 마우스를 올리면 입체적으로 기울며 떠오름(자동 적용)
    원본 스크립트의 동작(스와이프 닫기, 펼침·일시정지, 키보드 이동, 굴러가는 번호)을 유지하고
    데모용 버튼·고정 데이터만 함수 인자로 바꿨습니다.
    ========================================================= */
@@ -275,4 +279,172 @@
     render(false);
     return root;
   };
+
+  /* ---------- Lucian UX/UI Prompt #372 · 차오르면 레벨 업하는 경험치 → 배움 성장 ---------- */
+  // 원본: 막대가 반짝이며 차오르고, 가득 차면 레벨 숫자가 굴러 바뀌며 빛 고리·배너가 뜸.
+  // 사이트: 진행률에 따라 성장 단계(씨앗→새싹→잎→나무)가 굴러 바뀌고, 완료되면 나무로 '레벨 업'.
+  var STAGES = [['🌰', '씨앗'], ['🌱', '새싹'], ['🌿', '잎'], ['🌳', '나무']];
+  var growRM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function stageOf(p) { return p >= 1 ? 3 : p >= 0.6 ? 2 : p >= 0.25 ? 1 : 0; }
+  function growCore(root) {
+    var bar = root.querySelector('.u372-bar'), fill = root.querySelector('.u372-fill'), ls = root.querySelector('.u372-ls'), em = root.querySelector('.u372-av em');
+    STAGES.forEach(function (st) { var i = document.createElement('i'); i.textContent = st[1]; ls.appendChild(i); });
+    var cur = -1, p = 0, trickle = 0;
+    function stage(k, anim) {
+      if (k === cur) return;
+      cur = k;
+      var h = (ls.firstChild && ls.firstChild.offsetHeight) || 34;
+      ls.style.transition = anim ? '' : 'none';
+      ls.style.transform = 'translateY(' + (-k * h) + 'px)';
+      em.textContent = STAGES[k][0];
+      if (anim) { root.classList.remove('is-stage'); void root.offsetWidth; root.classList.add('is-stage'); }
+    }
+    function set(v, anim) {
+      p = Math.max(0, Math.min(1, v));
+      fill.style.width = (p * 100) + '%';
+      bar.setAttribute('aria-valuenow', Math.round(p * 100));
+      if (anim) { root.classList.remove('is-gain'); void root.offsetWidth; root.classList.add('is-gain'); }
+      stage(stageOf(p), anim !== false);
+    }
+    return {
+      get p() { return p; },
+      reset: function () { clearInterval(trickle); root.classList.remove('is-full', 'is-up', 'is-fail'); fill.style.transition = 'none'; set(0, false); void fill.offsetWidth; fill.style.transition = ''; cur = -1; stage(0, false); },
+      // 끝을 모르는 기다림: 90%를 향해 점점 느리게 차오름
+      start: function () {
+        clearInterval(trickle); root.classList.remove('is-fail');
+        set(Math.max(p, 0.08), true);
+        var n = 0;
+        trickle = setInterval(function () { set(p + (0.9 - p) * 0.12, (++n % 4) === 0); }, 280);
+      },
+      // 완료: 가득 채운 뒤 나무로 레벨 업(빛 고리·배너)
+      finish: function (cb) {
+        clearInterval(trickle);
+        set(1, true); root.classList.add('is-full');
+        setTimeout(function () {
+          root.classList.remove('is-full'); root.classList.add('is-up');
+          setTimeout(function () { root.classList.remove('is-up'); if (cb) cb(); }, growRM ? 200 : 1100);
+        }, growRM ? 0 : 450);
+      },
+      // 실패: 막대가 비워지고 카드가 고개를 저음
+      fail: function () {
+        clearInterval(trickle); set(0, false); root.classList.remove('is-fail'); void root.offsetWidth; root.classList.add('is-fail');
+      }
+    };
+  }
+  function growMarkup(title, sub, banner) {
+    return '<div class="u372-pf"><div class="u372-av" aria-hidden="true"><em>🌰</em><span class="u372-ring"></span><span class="u372-ring"></span></div>' +
+      '<div class="u372-nm"><b></b><span></span></div>' +
+      '<div class="u372-lv"><small>성장 단계</small><span class="u372-lw"><span class="u372-ls"></span></span></div></div>' +
+      '<div class="u372-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="u372-fill"></div></div>';
+  }
+  function fillText(root, title, sub) { root.querySelector('.u372-nm b').textContent = title; root.querySelector('.u372-nm span').textContent = sub; }
+
+  MT.grow = {};
+  // 관리자 로그인 카드. onSubmit(password) 는 Promise 를 돌려줍니다(성공: resolve, 실패: reject(Error)).
+  MT.grow.login = function (container, onSubmit) {
+    var root = document.createElement('div');
+    root.className = 'ux u372 mt-grow mt-grow-login';
+    root.innerHTML = growMarkup() +
+      '<div class="u372-nx"><span class="mtg-l">비밀번호를 입력하면 성장이 시작돼요</span><span class="mtg-r"></span></div>' +
+      '<div class="u372-bn" aria-hidden="true">🌳 환영합니다!</div>' +
+      '<form class="u372-acts" novalidate><label class="sr-only" for="admin-pw">관리자 비밀번호</label>' +
+      '<input id="admin-pw" type="password" autocomplete="current-password" maxlength="200" placeholder="관리자 비밀번호" required>' +
+      '<button type="submit" class="u372-a">로그인</button></form>';
+    fillText(root, '관리자 로그인', '선생님의 배움이 자라는 곳');
+    root.querySelector('.u372-bar').setAttribute('aria-label', '로그인 진행');
+    container.appendChild(root);
+    var g = growCore(root), form = root.querySelector('form'), input = root.querySelector('input'), btn = root.querySelector('button');
+    var L = root.querySelector('.mtg-l'), R = root.querySelector('.mtg-r');
+    g.reset();
+    var watch = setInterval(function () { if (!root.isConnected) { clearInterval(watch); return; } if (btn.disabled) R.textContent = Math.round(g.p * 100) + '%'; }, 200);
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (btn.disabled) return;
+      if (!input.value) { input.focus(); return; }
+      btn.disabled = true; btn.textContent = '확인 중'; L.textContent = '비밀번호를 확인하며 자라는 중…';
+      g.start();
+      Promise.resolve(onSubmit(input.value)).then(function (done) {
+        L.textContent = '나무로 자랐어요! 관리 화면을 여는 중'; R.textContent = '100%';
+        g.finish(done);
+      }, function (err) {
+        g.fail();
+        btn.disabled = false; btn.textContent = '로그인'; R.textContent = '';
+        L.textContent = '다시 씨앗부터 시작해요';
+        input.select(); input.focus();
+        if (MT.toast) MT.toast((err && err.message) || '로그인하지 못했습니다.', { type: 'error' });
+      });
+    });
+    setTimeout(function () { input.focus(); }, 0);
+    return root;
+  };
+
+  // 데이터를 불러오는 동안 헤더 아래 작은 성장 막대를 보여 줍니다(짧은 요청은 표시하지 않음).
+  var mini = null, pending = 0, showT = 0, hideT = 0;
+  function miniEl() {
+    if (mini) return mini;
+    var root = document.createElement('div');
+    root.className = 'ux u372 mt-grow mt-grow-mini';
+    root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'polite');
+    root.innerHTML = growMarkup();
+    fillText(root, '배움이 자라는 중', '자료를 불러오고 있어요');
+    root.querySelector('.u372-bar').setAttribute('aria-label', '자료 불러오기 진행');
+    document.body.appendChild(root);
+    mini = { root: root, g: growCore(root) };
+    mini.g.reset();
+    return mini;
+  }
+  MT.grow.suppress = 0;
+  MT.grow.track = function (promise) {
+    if (MT.grow.suppress || !document.body) return promise;
+    pending++;
+    clearTimeout(hideT);
+    if (pending === 1 && !showT) {
+      showT = setTimeout(function () {
+        var m = miniEl();
+        clearTimeout(hideT); m.g.reset(); m.root.classList.add('is-show'); m.g.start();
+      }, 300);
+    }
+    function end() {
+      pending = Math.max(0, pending - 1);
+      if (pending) return;
+      clearTimeout(showT); showT = 0;
+      if (!mini || !mini.root.classList.contains('is-show')) return;
+      mini.g.finish(function () {
+        hideT = setTimeout(function () { if (!pending) mini.root.classList.remove('is-show'); }, 150);
+      });
+    }
+    promise.then(end, end);
+    return promise;
+  };
+
+  /* ---------- Lucian UX/UI Prompt #461 · 커서 따라 기우는 카드 (+ #119 다층 그림자) ---------- */
+  // 원본 #461은 스프링 계산으로 탑승권을 기울입니다. 사이트에서는 같은 각도 공식(세로 ±9°, 가로 ±12°)을
+  // CSS 변수로 넘기고 되돌아오는 탄성은 CSS 스프링 곡선으로 처리합니다. 넓은 카드는 각도를 줄입니다.
+  var TILT_SEL = '.state-box, .stat-tile, .post-card, .panel, .u372.mt-grow-login';
+  function tiltable(el) { return el && !el.closest('.admin-shell') && !el.querySelector('form:not(.u372-acts), table, textarea'); }
+  if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
+    var tiltCur = null;
+    function untilt(el) { if (!el) return; el.classList.remove('is-tilt'); el.style.setProperty('--trx', '0deg'); el.style.setProperty('--try', '0deg'); el.style.setProperty('--hot', '0'); }
+    document.addEventListener('pointermove', function (e) {
+      if (e.pointerType && e.pointerType !== 'mouse') return;
+      var el = e.target.closest && e.target.closest(TILT_SEL);
+      if (el && !tiltable(el)) el = null;
+      if (el !== tiltCur) { untilt(tiltCur); tiltCur = el; }
+      if (!el) return;
+      if (!el.classList.contains('mt-tilt')) el.classList.add('mt-tilt');
+      var r = el.getBoundingClientRect();
+      if (!r.width) return;
+      var x = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / (r.width / 2)));
+      var y = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / (r.height / 2)));
+      var k = Math.min(1, 360 / r.width); // 넓을수록 덜 기울임
+      el.classList.add('is-tilt');
+      el.style.setProperty('--trx', (-y * 9 * Math.max(k, 0.35)).toFixed(2) + 'deg');
+      el.style.setProperty('--try', (x * 12 * k).toFixed(2) + 'deg');
+      el.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100).toFixed(1) + '%');
+      el.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100).toFixed(1) + '%');
+      el.style.setProperty('--hot', '1');
+    }, { passive: true });
+    document.addEventListener('pointerleave', function () { untilt(tiltCur); tiltCur = null; });
+    window.addEventListener('blur', function () { untilt(tiltCur); tiltCur = null; });
+  }
 })();

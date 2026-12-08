@@ -92,6 +92,39 @@
 @keyframes u449-out-b{to{transform:translateY(22px);opacity:0}}
 .u449-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
+/* Lucian UX/UI Prompt #372 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#372 */
+.u372{position:relative;width:340px;height:340px;border-radius:30px;overflow:hidden;background:linear-gradient(165deg,#1A1B3A,#2B1F5C);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);color:#F1EFFF}
+.u372-pf{position:absolute;left:24px;right:24px;top:30px;display:flex;align-items:center;gap:14px}
+.u372-av{position:relative;width:64px;height:64px;flex:none;border-radius:50%;background:linear-gradient(135deg,#9775FA,#4DABF7);display:grid;place-items:center;font-size:26px;font-weight:900;box-shadow:0 0 0 3px #1A1B3A,0 0 0 5px #9775FA}
+.u372-ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid #FFD43B;opacity:0;pointer-events:none}
+.u372.is-up .u372-ring{animation:u372-ring .9s ease-out}
+.u372.is-up .u372-ring:nth-child(2){animation-delay:.18s}
+@keyframes u372-ring{from{transform:scale(.8);opacity:1}to{transform:scale(2.2);opacity:0}}
+.u372-nm b{display:block;font-size:17px;font-weight:900}
+.u372-nm span{font-size:11px;font-weight:700;color:#B1A7F0}
+.u372-lv{margin-left:auto;text-align:center}
+.u372-lv small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#B1A7F0}
+.u372-lw{display:block;height:34px;overflow:hidden}
+.u372-ls{display:block;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
+.u372-ls i{display:block;height:34px;font-style:normal;font-size:30px;line-height:34px;font-weight:900;font-variant-numeric:tabular-nums;color:#FFD43B}
+.u372-bar{position:absolute;left:24px;right:24px;top:122px;height:18px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.u372-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:linear-gradient(90deg,#7950F2,#4DABF7 70%,#63E6BE);transition:width .5s cubic-bezier(.3,1.2,.5,1)}
+.u372-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%)}
+.u372.is-gain .u372-fill::after{animation:u372-shine .7s ease-out}
+@keyframes u372-shine{to{transform:translateX(100%)}}
+.u372.is-full .u372-bar{box-shadow:0 0 0 2px #FFD43B,0 0 18px rgba(255,212,59,.7)}
+.u372-nx{position:absolute;left:24px;right:24px;top:146px;display:flex;justify-content:space-between;font-size:10.5px;font-weight:750;color:#B1A7F0;font-variant-numeric:tabular-nums}
+.u372-acts{position:absolute;left:24px;right:24px;bottom:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.u372-a{height:62px;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#F1EFFF;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:background .2s,transform .15s}
+.u372-a:hover{background:rgba(255,255,255,.14)}
+.u372-a:active{transform:scale(.95)}
+.u372-a b{font-size:12px;font-weight:800}
+.u372-a span{font-size:10.5px;font-weight:800;color:#63E6BE}
+.u372-a:focus-visible{outline:2px solid #FFD43B;outline-offset:2px}
+.u372-fly{position:absolute;left:0;top:0;padding:2px 7px;border-radius:999px;background:#63E6BE;color:#0B3D2E;font-size:11px;font-weight:900;pointer-events:none;white-space:nowrap}
+.u372-bn{position:absolute;left:50%;top:186px;transform:translate(-50%,10px) scale(.7);padding:8px 18px;border-radius:999px;background:linear-gradient(90deg,#FCC419,#FF922B);color:#3B1F00;font-size:16px;font-weight:900;opacity:0;pointer-events:none;transition:opacity .25s,transform .45s cubic-bezier(.3,1.8,.5,1);box-shadow:0 10px 24px -8px rgba(252,196,25,.7)}
+.u372.is-up .u372-bn{opacity:1;transform:translate(-50%,0) scale(1)}
+
 /* ---------------------------------------------------------
    사이트 적용 조정 (원본 대비 변경점)
    --------------------------------------------------------- */
@@ -112,3 +145,53 @@
 /* #449: 데모 상자 → 가운데 정렬 한 줄, 전체 페이지 수가 7보다 작으면 칸 수를 줄임 */
 .u449.mt-pager{width:100%;height:auto;display:flex;justify-content:center;padding:8px 0}
 .u449.mt-pager .u449-sl{grid-template-columns:repeat(var(--slots,7),32px)}
+/* #372: 경험치 레벨 업 → '선생님의 배움 성장' 진행 표시(씨앗→새싹→잎→나무).
+   배경·막대 색을 사이트 남색·청록 팔레트로, 레벨 숫자 대신 성장 단계 이름이 굴러 바뀜.
+   (1) .mt-grow-login: 관리자 로그인 카드 — 활동 버튼 자리에 비밀번호 입력 줄, 폭은 화면에 맞게 줄어듦
+   (2) .mt-grow-mini : 데이터를 불러올 때 헤더 아래에 뜨는 작은 성장 막대 */
+.u372.mt-grow{background:linear-gradient(165deg,#1E3A4F,#2B5B58);color:#F2F7F5}
+.u372.mt-grow .u372-av{background:linear-gradient(135deg,#5FA88F,#4C8DB5);box-shadow:0 0 0 3px #1E3A4F,0 0 0 5px #7FC8A9;font-size:30px;font-weight:400}
+.u372.mt-grow .u372-av em{font-style:normal;display:block;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
+.u372.mt-grow.is-stage .u372-av em{animation:mtg-sprout .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes mtg-sprout{from{transform:scale(.4) translateY(8px)}}
+.u372.mt-grow .u372-nm span,.u372.mt-grow .u372-lv small,.u372.mt-grow .u372-nx{color:#A9CFC2}
+.u372.mt-grow .u372-lv small{letter-spacing:.04em}
+.u372.mt-grow .u372-ls i{font-size:22px;color:#FFD43B}
+.u372.mt-grow .u372-fill{background:linear-gradient(90deg,#4C8DB5,#5FB3A0 70%,#9BE3B5)}
+.u372.mt-grow .u372-bn{white-space:nowrap}
+.u372.mt-grow.is-fail .u372-bar{box-shadow:0 0 0 2px #FF8A8A}
+.u372.mt-grow.is-fail{animation:mtg-shake .42s cubic-bezier(.36,.07,.19,.97)}
+@keyframes mtg-shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+.u372.mt-grow-login{width:340px;max-width:100%;margin:0 auto}
+.u372.mt-grow-login .u372-acts{display:flex;gap:8px;bottom:24px}
+.u372.mt-grow-login .u372-acts input{flex:1;min-width:0;height:48px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff;font:inherit;font-size:15px}
+.u372.mt-grow-login .u372-acts input::placeholder{color:#A9CFC2}
+.u372.mt-grow-login .u372-acts input:focus-visible{outline:2px solid #FFD43B;outline-offset:2px}
+.u372.mt-grow-login .u372-a{height:48px;padding:0 18px;flex:none;font-size:14px;font-weight:800;background:#FFD43B;color:#3B2A00}
+.u372.mt-grow-login .u372-a:hover{background:#FFE066}
+.u372.mt-grow-login .u372-a[disabled]{opacity:.6;cursor:default}
+.u372.mt-grow-mini{position:fixed;left:50%;top:calc(var(--header-h) + 10px);z-index:110;width:min(320px,calc(100% - 32px));height:auto;padding:12px 16px 14px;border-radius:20px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s var(--ux-ease)}
+.u372.mt-grow-mini.is-show{opacity:1;transform:translate(-50%,0)}
+.u372.mt-grow-mini .u372-pf{position:static;gap:10px}
+.u372.mt-grow-mini .u372-av{width:36px;height:36px;font-size:19px;box-shadow:0 0 0 2px #1E3A4F,0 0 0 4px #7FC8A9}
+.u372.mt-grow-mini .u372-nm b{font-size:13.5px}
+.u372.mt-grow-mini .u372-lw,.u372.mt-grow-mini .u372-ls i{height:22px;line-height:22px;font-size:15px}
+.u372.mt-grow-mini .u372-bar{position:relative;left:auto;right:auto;top:auto;height:10px;margin-top:10px}
+
+/* Lucian UX/UI Prompt #119 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#119 (다층 그림자)
+   Lucian UX/UI Prompt #461 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#461 (커서 따라 기우는 카드·빛 반사)
+   사이트 적용: 카드에 마우스를 올리면 v=8 높이로 떠오르며(#119 그림자 공식) 커서 쪽으로 입체적으로 기울고(#461: 세로 ±9°·가로 ±12°,
+   넓은 카드는 각도를 줄임) 커서 자리에 빛이 맺힙니다. 아이콘은 살짝 튀며 커집니다. 스크립트: lucian.js MT.tilt */
+.mt-tilt{--trx:0deg;--try:0deg;--tz:0px;--mx:50%;--my:50%;--hot:0}
+.mt-tilt,.mt-tilt:hover{position:relative;transform:perspective(900px) rotateX(var(--trx)) rotateY(var(--try)) translateY(var(--tz));transform-style:preserve-3d;transition:transform .45s var(--ux-spring),box-shadow .3s var(--ux-ease),border-color .3s,background-color .3s}
+.mt-tilt.is-tilt{transition:transform .12s linear,box-shadow .3s var(--ux-ease),border-color .3s,background-color .3s}
+.mt-tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx) var(--my),rgba(255,255,255,.55),rgba(255,255,255,0) 45%),linear-gradient(115deg,transparent 35%,rgba(127,200,169,.10) 50%,transparent 65%);opacity:var(--hot);transition:opacity .3s;mix-blend-mode:soft-light}
+.mt-tilt.is-tilt,.mt-tilt.is-tilt:hover{--tz:-3px;box-shadow:0 8px 16px var(--ux-shadow),0 18px 38px var(--ux-shadow);border-color:var(--line-2)}
+.state-box.mt-tilt.is-tilt{background:rgba(255,255,255,.9);border-style:solid}
+.u372.mt-tilt.is-tilt{box-shadow:0 0 0 1px var(--ux-line),0 8px 16px var(--ux-shadow),0 18px 38px var(--ux-shadow-strong)}
+.u372.mt-tilt::after{mix-blend-mode:overlay}
+.mt-tilt .ico,.mt-tilt .u372-av{transition:transform .45s var(--ux-spring)}
+.state-box.mt-tilt .ico{display:inline-block}
+.mt-tilt.is-tilt .ico{transform:translateZ(30px) translateY(-4px) scale(1.12) rotate(-6deg)}
+.mt-tilt.is-tilt .u372-av{transform:translateZ(24px) scale(1.04)}
+@media (prefers-reduced-motion:reduce){.mt-tilt{transform:none!important}.mt-tilt::after{display:none}}
