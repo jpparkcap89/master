@@ -58,7 +58,9 @@
       .catch(function () { throw new ApiError('NETWORK', MESSAGES.NETWORK); })
       .then(parse)
       .then(function (v) { cache[key] = { t: Date.now(), v: v }; return v; });
-    return withTimeout(p, CFG.REQUEST_TIMEOUT_MS);
+    p = withTimeout(p, CFG.REQUEST_TIMEOUT_MS);
+    // 첫 페이지 첫 접속 성장 카드가 떠 있으면 자료를 다 받을 때까지 기다리게 알려 줍니다
+    return MT.grow && MT.grow.introTrack ? MT.grow.introTrack(p) : p;
   }
 
   function remotePost(action, payload, idToken, requestId) {

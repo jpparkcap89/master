@@ -163,6 +163,8 @@
 .u372.mt-grow.is-fail{animation:mtg-shake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes mtg-shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .u372.mt-grow-login{width:340px;max-width:100%;margin:0 auto}
+.u372.mt-grow-enter{height:200px}
+.u372.mt-grow-enter .u372-bn{top:150px}
 .u372.mt-grow-login .u372-acts{display:flex;gap:8px;bottom:24px}
 .u372.mt-grow-login .u372-acts input{flex:1;min-width:0;height:48px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff;font:inherit;font-size:15px}
 .u372.mt-grow-login .u372-acts input::placeholder{color:#A9CFC2}
@@ -201,3 +203,13 @@
 .value-tile,.quick-card,.post-card,.state-box,.sk-card,.info-card,.event-item,.stat-tile,.panel,.region-grid li,.steps li,.cta-band,.detail-main{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(37,76,103,.06),0 2px 4px rgba(37,76,103,.06),0 8px 20px -6px rgba(37,76,103,.16)}
 .glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(37,76,103,.06),var(--shadow)}
 .state-box,.stat-tile,.value-tile,.quick-card,.region-grid li{background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%)}
+
+/* #372 첫 페이지 첫 접속: 화면을 흐린 유리로 덮고 가운데 성장 카드, 다 자라면 위로 걷힘 */
+.mt-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(244,247,245,.72);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);transition:opacity .5s var(--ux-ease),visibility .5s}
+.mt-intro .u372{animation:mtg-rise .6s var(--ux-ease) both;transition:transform .5s var(--ux-ease),opacity .4s}
+@keyframes mtg-rise{from{opacity:0;transform:translateY(16px) scale(.96)}}
+.mt-intro.is-out{opacity:0;visibility:hidden}
+.mt-intro.is-out .u372{transform:translateY(-24px) scale(.97)}
+.mt-intro-skip{position:absolute;right:20px;bottom:20px;min-height:40px;padding:0 16px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.8);color:var(--ink-2);font:inherit;font-size:13.5px;cursor:pointer}
+.mt-intro-skip:hover{background:#fff;color:var(--ink)}
+.mt-intro-skip:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}

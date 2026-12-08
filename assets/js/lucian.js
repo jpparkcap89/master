@@ -6,6 +6,8 @@
    - #449 페이지 번호  → MT.pager(container, {total, current, onChange})
    - #372 경험치 레벨 업 → MT.grow (배움 성장 진행 표시: 씨앗→새싹→잎→나무)
        MT.grow.login(container, onSubmit) : 관리자 로그인 카드
+       MT.grow.enter(...)                  : 저장된 로그인으로 관리자 화면에 들어올 때 차오르는 카드
+       (자동) 첫 페이지 첫 접속 시 화면 가운데 성장 카드가 차오른 뒤 걷힘(탭마다 한 번)
        MT.grow.track(promise)              : 관리자 화면에서 데이터를 불러오는 동안 헤더 아래 작은 성장 막대
    - #461 탑승권 기울기 + #119 다층 그림자 → 카드에 마우스를 올리면 입체적으로 기울며 떠오름(자동 적용)
    원본 스크립트의 동작(스와이프 닫기, 펼침·일시정지, 키보드 이동, 굴러가는 번호)을 유지하고
@@ -308,6 +310,7 @@
     }
     return {
       get p() { return p; },
+      stop: function () { clearInterval(trickle); },
       reset: function () { clearInterval(trickle); root.classList.remove('is-full', 'is-up', 'is-fail'); fill.style.transition = 'none'; set(0, false); void fill.offsetWidth; fill.style.transition = ''; cur = -1; stage(0, false); },
       // 끝을 모르는 기다림: 90%를 향해 점점 느리게 차오름
       start: function () {
@@ -339,7 +342,31 @@
   }
   function fillText(root, title, sub) { root.querySelector('.u372-nm b').textContent = title; root.querySelector('.u372-nm span').textContent = sub; }
 
+  var GROW_MIN_MS = 1400; // 응답이 빨라도 차오르는 모습이 보이도록 하는 최소 시간
   MT.grow = {};
+  // 저장된 로그인으로 관리자 화면에 처음 들어올 때: 입력칸 없이 같은 카드가 차오른 뒤 관리 화면을 엽니다.
+  // check() 는 Promise 를 돌려줍니다(성공: resolve, 실패: reject).
+  MT.grow.enter = function (container, check, onDone, onFail) {
+    var root = document.createElement('div');
+    root.className = 'ux u372 mt-grow mt-grow-login mt-grow-enter';
+    root.innerHTML = growMarkup() +
+      '<div class="u372-nx"><span class="mtg-l">로그인 상태를 확인하며 자라는 중…</span><span class="mtg-r"></span></div>' +
+      '<div class="u372-bn" aria-hidden="true">🌳 다시 오셨네요!</div>';
+    fillText(root, '관리자 화면 여는 중', '선생님의 배움이 자라는 곳');
+    root.querySelector('.u372-bar').setAttribute('aria-label', '로그인 확인 진행');
+    root.setAttribute('role', 'status');
+    container.appendChild(root);
+    var g = growCore(root), R = root.querySelector('.mtg-r'), L = root.querySelector('.mtg-l'), t0 = Date.now();
+    g.reset(); g.start();
+    var watch = setInterval(function () { if (!root.isConnected) { clearInterval(watch); return; } R.textContent = Math.round(g.p * 100) + '%'; }, 200);
+    Promise.resolve(check()).then(function (v) {
+      setTimeout(function () {
+        clearInterval(watch); R.textContent = '100%'; L.textContent = '나무로 자랐어요!';
+        g.finish(function () { onDone(v); });
+      }, Math.max(0, (growRM ? 0 : GROW_MIN_MS) - (Date.now() - t0)));
+    }, function (e) { clearInterval(watch); g.fail(); setTimeout(function () { onFail(e); }, growRM ? 0 : 450); });
+    return root;
+  };
   // 관리자 로그인 카드. onSubmit(password) 는 Promise 를 돌려줍니다(성공: resolve, 실패: reject(Error)).
   MT.grow.login = function (container, onSubmit) {
     var root = document.createElement('div');
@@ -363,9 +390,12 @@
       if (!input.value) { input.focus(); return; }
       btn.disabled = true; btn.textContent = '확인 중'; L.textContent = '비밀번호를 확인하며 자라는 중…';
       g.start();
+      var t0 = Date.now();
       Promise.resolve(onSubmit(input.value)).then(function (done) {
-        L.textContent = '나무로 자랐어요! 관리 화면을 여는 중'; R.textContent = '100%';
-        g.finish(done);
+        setTimeout(function () {
+          L.textContent = '나무로 자랐어요! 관리 화면을 여는 중'; R.textContent = '100%';
+          g.finish(done);
+        }, Math.max(0, (growRM ? 0 : GROW_MIN_MS) - (Date.now() - t0)));
       }, function (err) {
         g.fail();
         btn.disabled = false; btn.textContent = '로그인'; R.textContent = '';
@@ -448,4 +478,52 @@
     document.addEventListener('pointerleave', function () { untilt(tiltCur); tiltCur = null; });
     window.addEventListener('blur', function () { untilt(tiltCur); tiltCur = null; });
   }
+
+  /* ---------- #372 성장 카드 · 첫 페이지 첫 접속 ---------- */
+  // 홈에 처음 들어오면(탭마다 한 번) 화면 가운데 성장 카드가 홈 자료를 받는 동안 씨앗→나무로 차오르고,
+  // '레벨 업' 뒤 걷힙니다. 누르거나 Esc 로 바로 건너뛸 수 있고, 아무리 늦어도 6초 뒤에는 걷힙니다.
+  (function intro() {
+    var KEY = 'mt_intro_seen';
+    if (!document.body || document.body.getAttribute('data-page') !== 'home') return;
+    try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch (e) { /* 저장소 없음: 매번 보여 줌 */ }
+    var wrap = document.createElement('div');
+    wrap.className = 'mt-intro';
+    wrap.innerHTML = '<div class="ux u372 mt-grow mt-grow-login mt-grow-enter" role="status" aria-live="polite">' + growMarkup() +
+      '<div class="u372-nx"><span class="mtg-l">배움이 자라는 중…</span><span class="mtg-r"></span></div>' +
+      '<div class="u372-bn" aria-hidden="true">🌳 어서 오세요!</div></div>' +
+      '<button type="button" class="mt-intro-skip">건너뛰기</button>';
+    var card = wrap.firstChild;
+    fillText(card, '대한민국 수석교사', '교사 곁에 수석교사가 있습니다');
+    card.querySelector('.u372-bar').setAttribute('aria-label', '첫 화면 준비 진행');
+    document.body.appendChild(wrap);
+    var g = growCore(card), R = card.querySelector('.mtg-r'), L = card.querySelector('.mtg-l');
+    var t0 = Date.now(), pendingI = 0, closed = false, finishing = false, MIN = growRM ? 300 : 1600;
+    g.reset(); g.start();
+    var watch = setInterval(function () { R.textContent = Math.round(g.p * 100) + '%'; tryEnd(); }, 200);
+    var cap = setTimeout(function () { finish(); }, 6000);
+    function tryEnd() { if (!pendingI && Date.now() - t0 >= MIN) finish(); }
+    function finish() {
+      if (finishing) return; finishing = true;
+      clearInterval(watch); clearTimeout(cap);
+      R.textContent = '100%'; L.textContent = '나무로 자랐어요!';
+      g.finish(close);
+    }
+    function close() {
+      if (closed) return; closed = true;
+      g.stop(); clearInterval(watch); clearTimeout(cap); MT.grow.introTrack = null;
+      wrap.classList.add('is-out');
+      setTimeout(function () { wrap.remove(); }, growRM ? 0 : 500);
+      document.removeEventListener('keydown', onKey);
+    }
+    function onKey(e) { if (e.key === 'Escape') close(); }
+    document.addEventListener('keydown', onKey);
+    wrap.querySelector('.mt-intro-skip').addEventListener('click', close);
+    // api.js 가 홈 자료 조회를 여기에 알려 줍니다
+    MT.grow.introTrack = function (p) {
+      pendingI++;
+      function done() { pendingI = Math.max(0, pendingI - 1); }
+      p.then(done, done);
+      return p;
+    };
+  })();
 })();

@@ -58,9 +58,14 @@
     var t = loadSession();
     if (!t || !MT.api.isLive()) { renderLogin(); return; }
     idToken = t;
-    root.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">⏳</span><strong>로그인 상태를 확인하고 있습니다</strong></div>';
-    MT.api.post('me', {}, idToken).then(function (u) { me = u; renderShell(); })
-      .catch(function () { idToken = ''; saveSession(''); renderLogin(); });
+    root.innerHTML = '<div id="grow-enter"></div>';
+    // Lucian #372 이식: 저장된 로그인을 확인하는 동안에도 성장 막대가 차오른 뒤 관리 화면을 엽니다.
+    MT.grow.suppress++;
+    MT.grow.enter(document.getElementById('grow-enter'), function () {
+      var req = MT.api.post('me', {}, idToken);
+      req.then(function () { MT.grow.suppress--; }, function () { MT.grow.suppress--; });
+      return req;
+    }, function (u) { me = u; renderShell(); }, function () { idToken = ''; saveSession(''); renderLogin(); });
   }
   var gsiPromise;
   function loadGsi() {
