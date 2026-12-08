@@ -420,8 +420,9 @@
   /* ---------- Lucian UX/UI Prompt #461 · 커서 따라 기우는 카드 (+ #119 다층 그림자) ---------- */
   // 원본 #461은 스프링 계산으로 탑승권을 기울입니다. 사이트에서는 같은 각도 공식(세로 ±9°, 가로 ±12°)을
   // CSS 변수로 넘기고 되돌아오는 탄성은 CSS 스프링 곡선으로 처리합니다. 넓은 카드는 각도를 줄입니다.
-  var TILT_SEL = '.state-box, .stat-tile, .post-card, .panel, .u372.mt-grow-login';
-  function tiltable(el) { return el && !el.closest('.admin-shell') && !el.querySelector('form:not(.u372-acts), table, textarea'); }
+  var TILT_SEL = '.state-box, .stat-tile, .value-tile, .quick-card, .post-card, .info-card, .event-item, .panel, .glass, .region-grid li, .steps li, .cta-band, .u372.mt-grow-login';
+  // 입력 양식·표·편집기가 든 카드는 글을 쓰거나 고를 때 흔들리지 않도록 기울이지 않습니다.
+  function tiltable(el) { return el && !el.querySelector('form:not(.u372-acts), table, textarea, input:not(.u372-acts input), select'); }
   if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
     var tiltCur = null;
     function untilt(el) { if (!el) return; el.classList.remove('is-tilt'); el.style.setProperty('--trx', '0deg'); el.style.setProperty('--try', '0deg'); el.style.setProperty('--hot', '0'); }

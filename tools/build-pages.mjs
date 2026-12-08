@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const TX = require('../assets/js/taxonomy.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.masterteacher.kr';
-const VERSION = '20261208b';
+const VERSION = '20261208c';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
