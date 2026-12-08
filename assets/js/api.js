@@ -58,8 +58,7 @@
       .catch(function () { throw new ApiError('NETWORK', MESSAGES.NETWORK); })
       .then(parse)
       .then(function (v) { cache[key] = { t: Date.now(), v: v }; return v; });
-    p = withTimeout(p, CFG.REQUEST_TIMEOUT_MS);
-    return MT.grow ? MT.grow.track(p) : p;
+    return withTimeout(p, CFG.REQUEST_TIMEOUT_MS);
   }
 
   function remotePost(action, payload, idToken, requestId) {
@@ -69,7 +68,8 @@
       headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body
     }).catch(function () { throw new ApiError('NETWORK', MESSAGES.NETWORK); }).then(parse);
     p = withTimeout(p, CFG.REQUEST_TIMEOUT_MS * 2);
-    return MT.grow ? MT.grow.track(p) : p;
+    // 성장 막대는 관리자 화면에서만(공개 페이지 조회에는 표시하지 않음)
+    return MT.grow && document.getElementById('admin-root') ? MT.grow.track(p) : p;
   }
 
   function clean(params) {
