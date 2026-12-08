@@ -224,3 +224,33 @@ test('프로필은 동의한 활성 회원만 공개', () => {
   assert.equal(g.call('member', 'submitConsultation', { category: '수업', subject: '발문', message: '상담 내용' }).ok, true);
   assert.equal(JSON.stringify(g.get({ action: 'listPosts' })).includes('상담 내용'), false);
 });
+
+test('비밀번호 로그인: Settings!adminPassword 로 세션 발급·검증·잠금·비밀번호 비노출', () => {
+  const g = setup();
+  // 비밀번호 미설정
+  assert.equal(g.post({ action: 'adminLogin', payload: { password: 'x' } }).error.code, 'NOT_CONFIGURED');
+  g.sheets.Settings.data.push(['adminPassword', 1234, '']); // 시트에 숫자로 입력해도 동작
+  assert.equal(g.post({ action: 'adminLogin', payload: { password: '' } }).error.code, 'VALIDATION');
+  assert.equal(g.post({ action: 'adminLogin', payload: { password: 'wrong' } }).error.code, 'UNAUTHENTICATED');
+  const r = g.post({ action: 'adminLogin', payload: { password: '1234' } });
+  assert.equal(r.ok, true);
+  assert.match(r.data.token, /^sess\./);
+  assert.equal(r.data.user.role, 'super_admin');
+  // 세션으로 관리 기능 사용
+  assert.equal(g.call(r.data.token, 'me').data.role, 'super_admin');
+  assert.equal(g.call(r.data.token, 'adminDashboard').ok, true);
+  assert.equal(g.call('sess.forged', 'me').error.code, 'UNAUTHENTICATED');
+  // 공개·관리자 설정 응답에 비밀번호가 나오지 않음
+  assert.equal(JSON.stringify(g.get({ action: 'getSettings' })).includes('1234'), false);
+  assert.equal(JSON.stringify(g.call(r.data.token, 'getAdminSettings')).includes('1234'), false);
+  // 비밀번호를 바꾸면 기존 세션 무효
+  g.sheets.Settings.data.find((row) => row[0] === 'adminPassword')[1] = 'new-pass';
+  assert.equal(g.call(r.data.token, 'me').error.code, 'UNAUTHENTICATED');
+  // 로그아웃
+  const r2 = g.post({ action: 'adminLogin', payload: { password: 'new-pass' } });
+  assert.equal(g.post({ action: 'logout', idToken: r2.data.token }).ok, true);
+  assert.equal(g.call(r2.data.token, 'me').error.code, 'UNAUTHENTICATED');
+  // 연속 실패 잠금
+  for (let i = 0; i < 10; i++) g.post({ action: 'adminLogin', payload: { password: 'bad' } });
+  assert.equal(g.post({ action: 'adminLogin', payload: { password: 'new-pass' } }).error.code, 'LOCKED');
+});

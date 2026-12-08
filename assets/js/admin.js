@@ -1,8 +1,9 @@
 /* =========================================================
    관리자 화면 (admin.js)
-   - Google 로그인(Google Identity Services)으로 ID 토큰을 받아 POST 본문에 담아 보냅니다.
+   - 관리자 비밀번호(Settings 시트 adminPassword)로 로그인해 받은 세션 토큰을 POST 본문에 담아 보냅니다.
+   - config.js 에 GOOGLE_CLIENT_ID 가 있으면 Google 로그인 버튼도 함께 보여 줍니다.
    - 화면에서 메뉴를 숨기는 것은 편의일 뿐이며, 모든 권한은 GAS 서버가 요청마다 다시 확인합니다.
-   - 토큰은 메모리에만 두고 저장소(localStorage 등)에 남기지 않습니다.
+   - 세션 토큰은 탭 단위 sessionStorage 에만 둡니다(탭을 닫으면 사라짐). Google ID 토큰은 저장하지 않습니다.
    ========================================================= */
 (function () {
   'use strict';
@@ -13,7 +14,7 @@
 
   function call(action, payload, requestId) {
     return MT.api.post(action, payload, idToken, requestId).catch(function (e) {
-      if (e.code === 'UNAUTHENTICATED') { idToken = ''; me = null; MT.toast('로그인이 만료되었습니다. 다시 로그인해 주세요.', { type: 'error' }); renderLogin(); }
+      if (e.code === 'UNAUTHENTICATED') { idToken = ''; me = null; saveSession(''); MT.toast('로그인이 만료되었습니다. 다시 로그인해 주세요.', { type: 'error' }); renderLogin(); }
       throw e;
     });
   }
@@ -21,26 +22,55 @@
   function isSuper() { return me && me.role === 'super_admin' && me.status === 'active'; }
 
   /* ---------- 로그인 ---------- */
+  // 비밀번호 로그인(기본): 서버가 Settings 시트의 adminPassword 와 비교해 세션 토큰을 줍니다.
+  // 세션 토큰은 이 탭의 sessionStorage 에만 두어 새로고침해도 유지되고, 탭을 닫으면 사라집니다.
+  var SKEY = 'mt_admin_session';
+  function saveSession(t) { try { if (t) sessionStorage.setItem(SKEY, t); else sessionStorage.removeItem(SKEY); } catch (e) { /* 저장소 사용 불가 */ } }
+  function loadSession() { try { return sessionStorage.getItem(SKEY) || ''; } catch (e) { return ''; } }
+
   function renderLogin(msg) {
     if (!MT.api.isLive()) {
       root.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">🔌</span><strong>운영 API가 연결되지 않았습니다</strong><p>assets/js/config.js 의 API_URL 에 GAS 웹앱 /exec 주소를 넣어야 관리 기능을 쓸 수 있습니다. 자세한 방법은 docs/설치_배포_가이드.md 를 보세요.</p></div>';
       return;
     }
-    if (!CFG.GOOGLE_CLIENT_ID) {
-      root.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">🔑</span><strong>Google 로그인 설정이 필요합니다</strong><p>Google Cloud에서 OAuth 웹 클라이언트 ID를 만든 뒤 config.js 의 GOOGLE_CLIENT_ID 와 GAS 스크립트 속성 GOOGLE_CLIENT_ID 에 같은 값을 넣어 주세요. 승인된 JavaScript 원본에 https://www.masterteacher.kr 을 등록해야 합니다.</p></div>';
-      return;
-    }
-    root.innerHTML = '<div class="panel" style="max-width:520px;margin:0 auto;text-align:center">' +
-      '<h2 style="font-size:20px">Google 계정으로 로그인</h2>' +
-      '<p class="section-desc" style="margin:8px 0 18px">처음 로그인하면 <strong>승인 대기</strong> 상태로 등록됩니다. 총괄 관리자가 승인해야 이용할 수 있습니다.</p>' +
+    root.innerHTML = '<div class="panel" style="max-width:420px;margin:0 auto;text-align:center">' +
+      '<h2 style="font-size:20px">관리자 로그인</h2>' +
+      '<p class="section-desc" style="margin:8px 0 18px">관리자 비밀번호를 입력해 주세요.</p>' +
       (msg ? '<div class="notice-bar" role="alert" style="margin-bottom:14px;text-align:left">' + U.esc(msg) + '</div>' : '') +
-      '<div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div></div>';
-    loadGsi().then(function () {
-      google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, auto_select: false, ux_mode: 'popup' });
-      google.accounts.id.renderButton(document.getElementById('gsi-btn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ko', shape: 'pill' });
-    }).catch(function () {
-      document.getElementById('gsi-btn').innerHTML = '<p class="field-error">Google 로그인 스크립트를 불러오지 못했습니다. 네트워크 또는 브라우저 차단 설정을 확인해 주세요.</p>';
+      '<form id="pw-login" style="display:flex;flex-direction:column;gap:10px;text-align:left">' +
+      '<label for="admin-pw" class="sr-only">관리자 비밀번호</label>' +
+      '<input id="admin-pw" name="password" type="password" autocomplete="current-password" required maxlength="200" placeholder="비밀번호" ' +
+      'style="width:100%;padding:12px 14px;border:1px solid rgba(0,0,0,.15);border-radius:12px;font:inherit">' +
+      '<button type="submit" class="btn btn-primary">로그인</button></form>' +
+      (CFG.GOOGLE_CLIENT_ID ? '<p class="section-desc" style="margin:18px 0 10px">또는</p><div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div>' : '') +
+      '</div>';
+    var form = document.getElementById('pw-login'), input = document.getElementById('admin-pw');
+    input.focus();
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var pw = input.value;
+      if (!pw) { input.focus(); return; }
+      var btn = form.querySelector('button'); btn.disabled = true; btn.textContent = '확인 중…';
+      MT.api.post('adminLogin', { password: pw }, '').then(function (r) {
+        idToken = r.token; saveSession(r.token); me = r.user; renderShell();
+      }).catch(function (e) { renderLogin(e.message || '로그인하지 못했습니다.'); });
     });
+    if (CFG.GOOGLE_CLIENT_ID) {
+      loadGsi().then(function () {
+        google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, auto_select: false, ux_mode: 'popup' });
+        google.accounts.id.renderButton(document.getElementById('gsi-btn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ko', shape: 'pill' });
+      }).catch(function () {
+        document.getElementById('gsi-btn').innerHTML = '<p class="field-error">Google 로그인 스크립트를 불러오지 못했습니다.</p>';
+      });
+    }
+  }
+  function resumeSession() {
+    var t = loadSession();
+    if (!t || !MT.api.isLive()) { renderLogin(); return; }
+    idToken = t;
+    root.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">⏳</span><strong>로그인 상태를 확인하고 있습니다</strong></div>';
+    MT.api.post('me', {}, idToken).then(function (u) { me = u; renderShell(); })
+      .catch(function () { idToken = ''; saveSession(''); renderLogin(); });
   }
   var gsiPromise;
   function loadGsi() {
@@ -68,7 +98,8 @@
     }).catch(function (e) { idToken = ''; renderLogin(e.message); });
   }
   function logout() {
-    idToken = ''; me = null;
+    if (idToken.indexOf('sess.') === 0) MT.api.post('logout', {}, idToken).catch(function () {});
+    idToken = ''; me = null; saveSession('');
     if (window.google && google.accounts) google.accounts.id.disableAutoSelect();
     renderLogin();
   }
@@ -437,6 +468,6 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     root = document.getElementById('admin-root');
-    if (root) renderLogin();
+    if (root) resumeSession();
   });
 })();

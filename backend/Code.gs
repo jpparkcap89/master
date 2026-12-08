@@ -8,8 +8,9 @@
  * 공통 응답: { ok: true, data: {...}, error: null } / { ok: false, data: null, error: { code, message } }
  *
  * 비밀값·설정은 스크립트 속성(프로젝트 설정 > 스크립트 속성)에 둡니다. 코드에 넣지 마세요.
- *  GOOGLE_CLIENT_ID     (필수) OAuth 웹 클라이언트 ID — 프론트 config.js 와 같은 값
- *  SUPER_ADMIN_EMAILS   (필수) 초기 총괄 관리자 이메일, 쉼표로 구분
+ *  관리자 비밀번호는 스프레드시트 Settings 시트의 key=adminPassword 행 value 에 둡니다(공개 응답에 포함되지 않음).
+ *  GOOGLE_CLIENT_ID     (선택) OAuth 웹 클라이언트 ID — 프론트 config.js 와 같은 값
+ *  SUPER_ADMIN_EMAILS   (선택) 초기 총괄 관리자 이메일, 쉼표로 구분
  *  SPREADSHEET_ID       (선택) 비우면 이 스크립트가 연결된 스프레드시트를 사용
  *  PUBLIC_FOLDER_ID / PRIVATE_FOLDER_ID / BACKUP_FOLDER_ID (선택) setup() 이 없으면 만듭니다
  */
@@ -90,8 +91,10 @@ function doPost(e) {
     catch (x) { throw err_('BAD_REQUEST', '요청 형식이 올바르지 않습니다.'); }
     var action = String(body.action || '');
     var h = PRIVATE_ACTIONS[action];
-    if (!h) throw err_('BAD_REQUEST', '지원하지 않는 요청입니다.');
+    if (!h && action !== 'adminLogin' && action !== 'logout') throw err_('BAD_REQUEST', '지원하지 않는 요청입니다.');
     if (body.payload && typeof body.payload !== 'object') throw err_('BAD_REQUEST', '요청 형식이 올바르지 않습니다.');
+    if (action === 'adminLogin') return passwordLogin_(body.payload || {});
+    if (action === 'logout') return passwordLogout_(body.idToken);
     var user = authenticate_(body.idToken);
     if (READ_ONLY[action]) return h(body.payload || {}, user);
     return idempotent_(user, body.requestId, action, function () {
@@ -165,7 +168,8 @@ function selfCheck() {
   var props = PropertiesService.getScriptProperties();
   var report = {
     spreadsheet: ss_().getName(),
-    GOOGLE_CLIENT_ID: props.getProperty('GOOGLE_CLIENT_ID') ? '설정됨' : '없음(관리자 로그인 불가)',
+    adminPassword: adminPassword_() ? '설정됨' : '없음(Settings 시트에 adminPassword 행 필요)',
+    GOOGLE_CLIENT_ID: props.getProperty('GOOGLE_CLIENT_ID') ? '설정됨' : '없음(Google 로그인 미사용)',
     SUPER_ADMIN_EMAILS: props.getProperty('SUPER_ADMIN_EMAILS') ? '설정됨' : '없음(총괄 관리자 지정 불가)',
     sheets: Object.keys(SCHEMA).map(function (n) { return n + ':' + (ss_().getSheetByName(n) ? 'OK' : '없음'); }).join(', ')
   };
