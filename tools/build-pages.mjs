@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const TX = require('../assets/js/taxonomy.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.masterteacher.kr';
-const VERSION = '20261228g';
+const VERSION = '20261228h';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -30,10 +30,15 @@ const ICON = {
 function header(b, active) {
   // 하위 메뉴 없이 큰 메뉴만 둡니다. optional 메뉴는 자료가 올라오면 app.js 가 보여 줍니다.
   const opt = (s) => (s.optional && active !== s.key ? ` data-optional="${s.key}" hidden` : '');
-  const gnb = TX.SECTIONS.map((s) => `
-        <li class="gnb-item"${opt(s)}><a class="gnb-link" href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}>${esc(s.title)}</a></li>`).join('');
-  const mobile = TX.SECTIONS.map((s) => `
-        <li class="m-group"${opt(s)}><div class="m-row"><a href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.emoji}</span> ${esc(s.title)}</a></div></li>`).join('');
+  const withEvents = (s, html) => (s.key === 'growth' ? html + (html.includes('gnb-link')
+    ? `
+        <li class="gnb-item"><a class="gnb-link" href="${b}pages/events.html"${active === 'events' ? ' aria-current="page"' : ''}>연수 일정</a></li>`
+    : `
+        <li class="m-group"><div class="m-row"><a href="${b}pages/events.html"${active === 'events' ? ' aria-current="page"' : ''}><span aria-hidden="true">🗓️</span> 연수 일정</a></div></li>`) : html);
+  const gnb = TX.SECTIONS.map((s) => withEvents(s, `
+        <li class="gnb-item"${opt(s)}><a class="gnb-link" href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}>${esc(s.title)}</a></li>`)).join('');
+  const mobile = TX.SECTIONS.map((s) => withEvents(s, `
+        <li class="m-group"${opt(s)}><div class="m-row"><a href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.emoji}</span> ${esc(s.title)}</a></div></li>`)).join('');
   return `<a class="skip-link" href="#main">본문 바로가기</a>
 <header class="site-header">
   <div class="container header-inner">
@@ -335,10 +340,7 @@ const INTRO = {
   ${VERIFY_NOTE}
 </div></section>`,
 
-  community: () => `<section class="section" aria-labelledby="h-cal" data-when hidden><div class="container">
-  <h2 id="h-cal" class="section-title" style="margin-bottom:16px">🗓️ 행사·연수 일정</h2>
-  <ul class="event-list" id="events-list"></ul>
-</div></section>`
+  community: () => ''
 };
 
 // ---------------- 페이지 목록 ----------------
@@ -391,7 +393,7 @@ pages.push({
 <section class="section" aria-label="소식과 일정" data-group hidden><div class="container"><div class="split-2">
   <div class="panel" data-when hidden><div class="panel-head"><h2>📰 소식</h2><a class="more-link" href="pages/community.html">더 보기</a></div><ul class="mini-list" id="home-news"></ul></div>
   <div class="panel" data-when hidden><div class="panel-head"><h2>🔬 연구 브리핑</h2><a class="more-link" href="pages/research.html">더 보기</a></div><ul class="mini-list" id="home-briefing"></ul></div>
-  <div class="panel" data-when hidden><div class="panel-head"><h2>🗓️ 다가오는 일정</h2><a class="more-link" href="pages/community.html">더 보기</a></div><ul class="event-list" id="home-events"></ul></div>
+  <div class="panel" data-when hidden><div class="panel-head"><h2>🗓️ 다가오는 연수 일정</h2><a class="more-link" href="pages/events.html">더 보기</a></div><ul class="event-list" id="home-events"></ul></div>
 </div></div></section>
 
 <section class="section" aria-labelledby="h-join"><div class="container">
@@ -451,6 +453,17 @@ pages.push({
   <p class="page-desc">승인된 관리자만 이용할 수 있습니다. 권한은 화면이 아니라 서버가 요청마다 확인합니다.</p>
 </div></section>
 <section class="section-tight"><div class="container" id="admin-root" aria-live="polite"></div></section>`
+});
+
+// 연수 일정
+pages.push({
+  file: 'pages/events.html', b: '../', active: 'events', title: '연수 일정', bodyAttrs: 'data-page="events"',
+  desc: '수석교사와 선생님을 위한 전국 연수·행사 일정을 안내합니다.',
+  main: pageHero('../', [['연수 일정']], 'CALENDAR', '<span aria-hidden="true">🗓️</span> 연수 일정', '수석교사와 선생님을 위한 전국 연수·행사 일정을 안내합니다.') + `
+<section class="section" data-group><div class="container" id="events-page">
+  <p id="events-admin" hidden style="margin-bottom:16px"><a class="btn btn-primary" href="admin.html?tab=events&amp;new=1">+ 일정 등록</a> <a class="btn btn-ghost" href="admin.html?tab=events">일정 관리</a></p>
+  <ul class="event-list" id="events-list" aria-live="polite"></ul>
+</div></section>`
 });
 
 // 회원

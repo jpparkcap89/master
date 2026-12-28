@@ -150,7 +150,7 @@ function apiServer() {
   await step('API 모드: 빈 데이터일 때 준비 중 화면(가짜 실적 없음)', async () => {
     await a.goto(B + 'index.html'); await a.waitForTimeout(500);
     assert.equal(await a.locator('.state-box:visible').count(), 0, '첫 화면에 빈 안내 칸이 없음');
-    assert.deepEqual(await a.locator('.gnb-link:visible').allTextContents(), ['수석교사 소개', '수업 나눔', '교사 성장 지원', '수석교사 되기']);
+    assert.deepEqual(await a.locator('.gnb-link:visible').allTextContents(), ['수석교사 소개', '수업 나눔', '교사 성장 지원', '연수 일정', '수석교사 되기']);
     await a.goto(B + 'pages/research.html'); await a.waitForSelector('#list .state-box');
     assert.match(await a.textContent('#list'), /아직 올라온 자료가 없습니다/);
     assert.ok(await a.isHidden('#filter-form'));
@@ -201,7 +201,7 @@ function apiServer() {
     await a.click('.modal-foot .btn-primary'); await a.waitForSelector('text=수석교사 수업 나눔 축제');
     await a.click('[data-tab="settings"]'); await a.fill('#s-name', '대한민국 수석교사 플랫폼');
     await a.click('#admin-panel [type=submit]'); await a.waitForSelector('text=설정을 저장했습니다');
-    await a.goto(B + 'pages/community.html'); await a.waitForSelector('#events-list .event-item');
+    await a.goto(B + 'pages/events.html'); await a.waitForSelector('#events-list .event-item');
     assert.match(await a.textContent('#events-list'), /수석교사 수업 나눔 축제/);
     await a.waitForFunction(() => document.title.endsWith('대한민국 수석교사 플랫폼'));
   });
@@ -274,6 +274,15 @@ function apiServer() {
     await a.waitForFunction(() => /수석교사 제도를 바르게/.test(document.querySelector('.hero-lead').textContent));
     const pid = api('tok-admin', 'adminListPosts', {}).data.items[0].id;
     await a.goto(B + 'pages/admin.html?edit=' + pid); await a.waitForSelector('#pf-title');
+  });
+  await step('연수 일정: 관리자가 페이지에서 바로 등록하면 방문자에게 보임', async () => {
+    await t.goto(B + 'pages/events.html'); await t.waitForSelector('#events-list li'); assert.ok(await t.isHidden('#events-admin'));
+    await a.goto(B + 'pages/events.html'); await a.click('#events-admin .btn-primary');
+    await a.waitForSelector('#ev-t'); await a.fill('#ev-t', '수석교사 겨울 연수'); await a.fill('#ev-s', '2099-01-15'); await a.fill('#ev-o', '수석교사회');
+    await a.click('.modal-foot .btn-primary'); await a.waitForSelector('.modal-backdrop', { state: 'detached' });
+    await a.waitForSelector('#admin-panel td:has-text("수석교사 겨울 연수")');
+    await t.goto(B + 'pages/events.html'); await t.waitForSelector('.event-item:has-text("수석교사 겨울 연수")');
+    if (process.env.SHOT) { await a.goto(B + 'pages/events.html'); await a.waitForSelector('.event-item'); await a.waitForTimeout(700); await a.screenshot({ path: process.env.SHOT + '/events.png' }); }
   });
   await step('콘솔 오류 없음', async () => { assert.deepEqual(errors, []); });
 

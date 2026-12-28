@@ -88,7 +88,7 @@
 
   /* ---------- 틀 ---------- */
   var TABS = [
-    ['dashboard', '대시보드', false], ['pages', '페이지 문구', false], ['posts', '콘텐츠', false], ['events', '일정', false], ['stats', '현황 통계', false],
+    ['dashboard', '대시보드', false], ['pages', '페이지 문구', false], ['posts', '콘텐츠', false], ['events', '연수 일정', false], ['stats', '현황 통계', false],
     ['users', '회원', true], ['settings', '설정', true], ['logs', '감사 로그', true]
   ];
   function renderShell(pre) {
@@ -110,8 +110,11 @@
     });
     show(pre);
     // 글 화면의 '이 글 고치기'로 들어온 경우 편집 창을 바로 엽니다.
-    var ed = U.params().edit;
-    if (ed) { history.replaceState(null, '', location.pathname); editPost(ed); }
+    var q = U.params(), tab = q.tab && root.querySelector('[data-tab="' + q.tab.replace(/[^a-z]/g, '') + '"]');
+    if (q.edit || tab) history.replaceState(null, '', location.pathname);
+    if (tab) tab.click();
+    if (tab && q.tab === 'events' && q.new) editEvent({});
+    if (q.edit) editPost(q.edit);
   }
   function panel() { return document.getElementById('admin-panel'); }
   function show(pre) {
@@ -142,7 +145,7 @@
   /* ---------- 페이지 문구 (각 페이지에서 연필로 고침) ---------- */
   function pagesTab(p) {
     var list = [['index.html', '🏠', '첫 화면']].concat(TX.SECTIONS.filter(function (s) { return !s.optional; }).map(function (s) { return ['pages/' + s.page, s.emoji, s.title]; }),
-      [['pages/privacy.html', '🔐', '개인정보처리방침'], ['pages/terms.html', '📄', '이용약관·저작권']]);
+      [['pages/events.html', '🗓️', '연수 일정'], ['pages/privacy.html', '🔐', '개인정보처리방침'], ['pages/terms.html', '📄', '이용약관·저작권']]);
     p.innerHTML = '<h2 class="section-title" style="margin-bottom:6px">페이지 문구</h2><p class="section-desc" style="margin-bottom:14px">페이지를 열면 구역마다 ✏️ 버튼이 보입니다. 누르면 그 자리에서 바로 고칠 수 있습니다.</p>' +
       '<div class="page-links">' + list.map(function (x) { return '<a href="' + CFG.BASE + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + U.esc(x[2]) + '<span class="go" aria-hidden="true">✏️</span></a>'; }).join('') + '</div>' +
       '<p class="field-hint" style="margin-top:14px">바닥글의 운영 주체는 어느 페이지에서나 맨 아래에서 고칠 수 있고, 문의 이메일은 설정에서 바꿉니다.</p>';
@@ -337,7 +340,7 @@
   /* ---------- 일정 ---------- */
   function eventsTab(p) {
     call('adminListEvents', {}).then(function (r) {
-      p.innerHTML = '<div class="section-head" style="margin-bottom:12px"><h2 class="section-title">행사·연수 일정</h2><button type="button" class="btn btn-primary btn-sm" data-new>일정 추가</button></div>' +
+      p.innerHTML = '<div class="section-head" style="margin-bottom:12px"><h2 class="section-title">연수 일정</h2><button type="button" class="btn btn-primary btn-sm" data-new>일정 추가</button></div>' +
         (r.items.length ? '<div class="table-wrap"><table class="table"><thead><tr><th scope="col">일정</th><th scope="col">기간</th><th scope="col">지역</th><th scope="col">상태</th><th scope="col">작업</th></tr></thead><tbody>' +
           r.items.map(function (e, i) { return '<tr><td>' + U.esc(e.title) + '</td><td>' + U.date(e.startAt) + (e.endAt ? ' ~ ' + U.date(e.endAt) : '') + '</td><td>' + U.esc(e.region) + '</td><td>' + (e.status === 'published' ? '공개' : '비공개') + '</td><td><div class="row-actions"><button type="button" class="btn btn-ghost btn-sm" data-i="' + i + '">편집</button><button type="button" class="btn btn-danger btn-sm" data-del="' + U.esc(e.id) + '">삭제</button></div></td></tr>'; }).join('') +
           '</tbody></table></div>' : '<div class="state-box"><strong>등록된 일정이 없습니다</strong></div>');

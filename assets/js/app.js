@@ -318,10 +318,10 @@
     var ev = document.getElementById('home-events'); if (ev) events(ev, 5);
   }
 
-  function events(el, size) {
+  function events(el, size, emptyMsg) {
     el.innerHTML = '<li class="sr-only">불러오는 중입니다</li>';
     MT.api.get('listEvents', { pageSize: size || 20 }).then(function (r) {
-      if (!r.items.length) { el.innerHTML = ''; return; }
+      if (!r.items.length) { el.innerHTML = emptyMsg ? '<li class="state-box"><strong>' + U.esc(emptyMsg) + '</strong></li>' : ''; return; }
       el.innerHTML = r.items.map(function (e) {
         var d = U.datePartsKST(e.startAt);
         var link = U.safeUrl(e.link);
@@ -332,7 +332,7 @@
           '<span>주최: ' + U.esc(e.organizer || '-') + '</span></div></li>';
       }).join('');
       U.reveal(el);
-    }).catch(function () { el.innerHTML = ''; });
+    }).catch(function (e) { el.innerHTML = emptyMsg ? '<li class="state-box error"><p>' + U.esc(e.message) + '</p></li>' : ''; });
   }
 
   function stats(el) {
@@ -460,7 +460,6 @@
     }
     load();
 
-    var ev = document.getElementById('events-list'); if (ev) events(ev, 20);
     var st = document.getElementById('stats-root'); if (st) stats(st);
     var prof = document.getElementById('profiles-root'); if (prof) profiles(prof);
   }
@@ -609,5 +608,9 @@
     else if (page === 'section') sectionPage();
     else if (page === 'post') postPage();
     else if (page === 'search') searchPage();
+    else if (page === 'events') {
+      events(document.getElementById('events-list'), 30, '예정된 연수 일정이 없습니다');
+      document.getElementById('events-admin').hidden = !MT.texts.adminToken();
+    }
   });
 })();
