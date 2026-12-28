@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const TX = require('../assets/js/taxonomy.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.masterteacher.kr';
-const VERSION = '20261208e';
+const VERSION = '20261228a';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -135,7 +135,7 @@ function layout({ file, title, desc, b, active, bodyAttrs = '', main, scripts = 
 <meta property="og:locale" content="ko_KR">
 <meta name="theme-color" content="#254C67">
 <link rel="icon" href="${b}assets/images/favicon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
+${bodyAttrs.includes('data-page="home"') ? `<script>/* 홈 등장 효과: 이 탭의 첫 접속이거나 새로고침일 때만 재생 */(function(){var k='mt_home_seen',seen=false,n;try{seen=!!sessionStorage.getItem(k);sessionStorage.setItem(k,'1')}catch(e){}n=(performance.getEntriesByType('navigation')[0]||{}).type;if(!seen||n==='reload')document.documentElement.classList.add('mt-enter')})()</script>\n` : ''}<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="${b}assets/css/theme.css?v=${VERSION}">
@@ -378,7 +378,7 @@ pages.push({
   <div class="container hero-grid">
     <div>
       <span class="eyebrow-pill">✨ 수업을 잇다, 배움을 잇다, 미래를 열다</span>
-      <h1>교사 곁에<br><span class="grad-text">수석교사가 있습니다.</span></h1>
+      <h1><span class="mte-ln"><span>교사 곁에</span></span><br><span class="mte-ln"><span class="grad-text">수석교사가 있습니다.</span></span></h1>
       <p class="hero-lead">수석교사 제도를 바르게 알리고, 전국 수석교사의 <strong>수업과 연구, 동료 교사 지원 경험</strong>을 모아 모든 교사가 함께 성장하도록 돕는 열린 교육 플랫폼입니다.</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="pages/lessons.html">📚 수업 자료 둘러보기</a>

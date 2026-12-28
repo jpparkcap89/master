@@ -5,10 +5,10 @@
    - #424 FAQ 아코디언 → MT.faq(container, [{q, a}])
    - #449 페이지 번호  → MT.pager(container, {total, current, onChange})
    - #372 경험치 레벨 업 → MT.grow (배움 성장 진행 표시: 씨앗→새싹→잎→나무)
-       MT.grow.login(container, onSubmit) : 관리자 로그인 카드
-       MT.grow.enter(...)                  : 저장된 로그인으로 관리자 화면에 들어올 때 차오르는 카드
-       (자동) 첫 페이지 첫 접속 시 화면 가운데 성장 카드가 차오른 뒤 걷힘(탭마다 한 번)
        MT.grow.track(promise)              : 관리자 화면에서 데이터를 불러오는 동안 헤더 아래 작은 성장 막대
+   - #062 로그인 카드 피드백 → MT.login(container, onSubmit) : 관리자 로그인 카드
+       MT.login.resume(container, check, onDone, onFail) : 저장된 로그인 확인(짧으면 표시 없음)
+   - #216 차례로 올라오는 첫 화면 + #251 차례로 떠오르는 카드 → 홈 등장(CSS: lucian.css, 시작 조건: index.html 머리 스크립트)
    - #461 탑승권 기울기 + #119 다층 그림자 → 카드에 마우스를 올리면 입체적으로 기울며 떠오름(자동 적용)
    원본 스크립트의 동작(스와이프 닫기, 펼침·일시정지, 키보드 이동, 굴러가는 번호)을 유지하고
    데모용 버튼·고정 데이터만 함수 인자로 바꿨습니다.
@@ -282,6 +282,59 @@
     return root;
   };
 
+  /* ---------- Lucian UX/UI Prompt #062 · 로그인 카드 피드백 ---------- */
+  // 로그인 버튼이 동그라미로 줄며 돌고, 틀리면 카드가 흔들리며 이유를 알려 주고, 맞으면 체크가 그려진 뒤 관리 화면을 엽니다.
+  // 기다리는 시간은 서버 응답 시간 그대로이며 일부러 늘리지 않습니다. onSubmit(password) 는 Promise(성공: 다음 동작 함수, 실패: Error).
+  MT.login = function (container, onSubmit) {
+    var root = document.createElement('div');
+    root.className = 'ux u062 mt-login';
+    root.innerHTML = '<form class="u062-pane u062-login" novalidate>' +
+      '<span class="u062-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/></svg></span>' +
+      '<h2>관리자 로그인</h2><p>비밀번호를 입력해 주세요</p>' +
+      '<div class="u062-f u062-pw"><label for="admin-pw">비밀번호</label><span class="u062-caps" aria-hidden="true">Caps Lock 켜짐</span>' +
+      '<div class="u062-box"><input id="admin-pw" type="password" autocomplete="current-password" maxlength="200" placeholder="비밀번호 입력" aria-describedby="admin-pw-err" required>' +
+      '<button class="u062-eye" type="button" aria-pressed="false" aria-label="비밀번호 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div>' +
+      '<div class="u062-err"><span id="admin-pw-err" role="alert"></span></div></div>' +
+      '<button class="u062-go" type="submit"><span>로그인</span><i aria-hidden="true"></i><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg></button></form>';
+    container.appendChild(root);
+    var form = root.querySelector('form'), pwF = root.querySelector('.u062-pw'), pw = pwF.querySelector('input'), err = pwF.querySelector('.u062-err span');
+    var eye = root.querySelector('.u062-eye'), caps = root.querySelector('.u062-caps'), go = root.querySelector('.u062-go'), busy = false;
+    function fail(msg) {
+      busy = false; go.classList.remove('busy'); go.removeAttribute('aria-label'); pw.readOnly = false;
+      err.textContent = msg; pwF.classList.add('bad'); pw.setAttribute('aria-invalid', 'true');
+      root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
+      pw.focus(); pw.select();
+    }
+    eye.addEventListener('click', function () {
+      var on = eye.getAttribute('aria-pressed') !== 'true';
+      eye.setAttribute('aria-pressed', String(on));
+      eye.setAttribute('aria-label', on ? '비밀번호 숨기기' : '비밀번호 보기');
+      pw.type = on ? 'text' : 'password';
+    });
+    pw.addEventListener('keyup', function (e) { if (e.getModifierState) caps.classList.toggle('on', e.getModifierState('CapsLock')); });
+    pw.addEventListener('input', function () { pwF.classList.remove('bad'); pw.removeAttribute('aria-invalid'); });
+    root.addEventListener('animationend', function (e) { if (e.target === root) root.classList.remove('shake'); });
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (busy) return;
+      if (!pw.value) { fail('비밀번호를 입력해 주세요.'); return; }
+      busy = true; pw.readOnly = true;
+      go.classList.add('busy'); go.setAttribute('aria-label', '확인하는 중');
+      Promise.resolve(onSubmit(pw.value)).then(function (done) {
+        go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', '로그인 성공');
+        setTimeout(function () { root.classList.add('is-leave'); }, growRM ? 0 : 450);
+        setTimeout(done, growRM ? 0 : 650);
+      }, function (er) { fail((er && er.message) || '로그인하지 못했습니다.'); });
+    });
+    setTimeout(function () { pw.focus({ preventScroll: true }); }, 0);
+    return root;
+  };
+  // 저장된 로그인으로 들어올 때: 확인이 0.3초 안에 끝나면 아무것도 보이지 않고, 길어지면 작은 동그라미만 서서히 나타납니다.
+  MT.login.resume = function (container, check, onDone, onFail) {
+    container.innerHTML = '<div class="mt-resume" role="status"><i aria-hidden="true"></i><span>로그인 상태를 확인하고 있습니다</span></div>';
+    Promise.resolve(check()).then(onDone, onFail);
+  };
+
   /* ---------- Lucian UX/UI Prompt #372 · 차오르면 레벨 업하는 경험치 → 배움 성장 ---------- */
   // 원본: 막대가 반짝이며 차오르고, 가득 차면 레벨 숫자가 굴러 바뀌며 빛 고리·배너가 뜸.
   // 사이트: 진행률에 따라 성장 단계(씨앗→새싹→잎→나무)가 굴러 바뀌고, 완료되면 나무로 '레벨 업'.
@@ -342,71 +395,7 @@
   }
   function fillText(root, title, sub) { root.querySelector('.u372-nm b').textContent = title; root.querySelector('.u372-nm span').textContent = sub; }
 
-  var GROW_MIN_MS = 1400; // 응답이 빨라도 차오르는 모습이 보이도록 하는 최소 시간
   MT.grow = {};
-  // 저장된 로그인으로 관리자 화면에 처음 들어올 때: 입력칸 없이 같은 카드가 차오른 뒤 관리 화면을 엽니다.
-  // check() 는 Promise 를 돌려줍니다(성공: resolve, 실패: reject).
-  MT.grow.enter = function (container, check, onDone, onFail) {
-    var root = document.createElement('div');
-    root.className = 'ux u372 mt-grow mt-grow-login mt-grow-enter';
-    root.innerHTML = growMarkup() +
-      '<div class="u372-nx"><span class="mtg-l">로그인 상태를 확인하며 자라는 중…</span><span class="mtg-r"></span></div>' +
-      '<div class="u372-bn" aria-hidden="true">🌳 다시 오셨네요!</div>';
-    fillText(root, '관리자 화면 여는 중', '선생님의 배움이 자라는 곳');
-    root.querySelector('.u372-bar').setAttribute('aria-label', '로그인 확인 진행');
-    root.setAttribute('role', 'status');
-    container.appendChild(root);
-    var g = growCore(root), R = root.querySelector('.mtg-r'), L = root.querySelector('.mtg-l'), t0 = Date.now();
-    g.reset(); g.start();
-    var watch = setInterval(function () { if (!root.isConnected) { clearInterval(watch); return; } R.textContent = Math.round(g.p * 100) + '%'; }, 200);
-    Promise.resolve(check()).then(function (v) {
-      setTimeout(function () {
-        clearInterval(watch); R.textContent = '100%'; L.textContent = '나무로 자랐어요!';
-        g.finish(function () { onDone(v); });
-      }, Math.max(0, (growRM ? 0 : GROW_MIN_MS) - (Date.now() - t0)));
-    }, function (e) { clearInterval(watch); g.fail(); setTimeout(function () { onFail(e); }, growRM ? 0 : 450); });
-    return root;
-  };
-  // 관리자 로그인 카드. onSubmit(password) 는 Promise 를 돌려줍니다(성공: resolve, 실패: reject(Error)).
-  MT.grow.login = function (container, onSubmit) {
-    var root = document.createElement('div');
-    root.className = 'ux u372 mt-grow mt-grow-login';
-    root.innerHTML = growMarkup() +
-      '<div class="u372-nx"><span class="mtg-l">비밀번호를 입력하면 성장이 시작돼요</span><span class="mtg-r"></span></div>' +
-      '<div class="u372-bn" aria-hidden="true">🌳 환영합니다!</div>' +
-      '<form class="u372-acts" novalidate><label class="sr-only" for="admin-pw">관리자 비밀번호</label>' +
-      '<input id="admin-pw" type="password" autocomplete="current-password" maxlength="200" placeholder="관리자 비밀번호" required>' +
-      '<button type="submit" class="u372-a">로그인</button></form>';
-    fillText(root, '관리자 로그인', '선생님의 배움이 자라는 곳');
-    root.querySelector('.u372-bar').setAttribute('aria-label', '로그인 진행');
-    container.appendChild(root);
-    var g = growCore(root), form = root.querySelector('form'), input = root.querySelector('input'), btn = root.querySelector('button');
-    var L = root.querySelector('.mtg-l'), R = root.querySelector('.mtg-r');
-    g.reset();
-    var watch = setInterval(function () { if (!root.isConnected) { clearInterval(watch); return; } if (btn.disabled) R.textContent = Math.round(g.p * 100) + '%'; }, 200);
-    form.addEventListener('submit', function (e) {
-      e.preventDefault();
-      if (btn.disabled) return;
-      if (!input.value) { input.focus(); return; }
-      btn.disabled = true; btn.textContent = '확인 중'; L.textContent = '비밀번호를 확인하며 자라는 중…';
-      g.start();
-      var t0 = Date.now();
-      Promise.resolve(onSubmit(input.value)).then(function (done) {
-        setTimeout(function () {
-          L.textContent = '나무로 자랐어요! 관리 화면을 여는 중'; R.textContent = '100%';
-          g.finish(done);
-        }, Math.max(0, (growRM ? 0 : GROW_MIN_MS) - (Date.now() - t0)));
-      }, function (err) {
-        g.fail();
-        btn.disabled = false; btn.textContent = '로그인'; R.textContent = '';
-        L.textContent = '다시 씨앗부터 시작해요';
-        input.select(); input.focus();
-        if (MT.toast) MT.toast((err && err.message) || '로그인하지 못했습니다.', { type: 'error' });
-      });
-    });
-    setTimeout(function () { input.focus(); }, 0);
-    return root;
-  };
 
   // 데이터를 불러오는 동안 헤더 아래 작은 성장 막대를 보여 줍니다(짧은 요청은 표시하지 않음).
   var mini = null, pending = 0, showT = 0, hideT = 0;
@@ -450,7 +439,7 @@
   /* ---------- Lucian UX/UI Prompt #461 · 커서 따라 기우는 카드 (+ #119 다층 그림자) ---------- */
   // 원본 #461은 스프링 계산으로 탑승권을 기울입니다. 사이트에서는 같은 각도 공식(세로 ±9°, 가로 ±12°)을
   // CSS 변수로 넘기고 되돌아오는 탄성은 CSS 스프링 곡선으로 처리합니다. 넓은 카드는 각도를 줄입니다.
-  var TILT_SEL = '.state-box, .stat-tile, .value-tile, .quick-card, .post-card, .info-card, .event-item, .panel, .glass, .region-grid li, .steps li, .cta-band, .u372.mt-grow-login';
+  var TILT_SEL = '.state-box, .stat-tile, .value-tile, .quick-card, .post-card, .info-card, .event-item, .panel, .glass, .region-grid li, .steps li, .cta-band';
   // 입력 양식·표·편집기가 든 카드는 글을 쓰거나 고를 때 흔들리지 않도록 기울이지 않습니다.
   function tiltable(el) { return el && !el.querySelector('form:not(.u372-acts), table, textarea, input:not(.u372-acts input), select'); }
   if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
@@ -478,52 +467,4 @@
     document.addEventListener('pointerleave', function () { untilt(tiltCur); tiltCur = null; });
     window.addEventListener('blur', function () { untilt(tiltCur); tiltCur = null; });
   }
-
-  /* ---------- #372 성장 카드 · 첫 페이지 첫 접속 ---------- */
-  // 홈에 처음 들어오면(탭마다 한 번) 화면 가운데 성장 카드가 홈 자료를 받는 동안 씨앗→나무로 차오르고,
-  // '레벨 업' 뒤 걷힙니다. 누르거나 Esc 로 바로 건너뛸 수 있고, 아무리 늦어도 6초 뒤에는 걷힙니다.
-  (function intro() {
-    var KEY = 'mt_intro_seen';
-    if (!document.body || document.body.getAttribute('data-page') !== 'home') return;
-    try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch (e) { /* 저장소 없음: 매번 보여 줌 */ }
-    var wrap = document.createElement('div');
-    wrap.className = 'mt-intro';
-    wrap.innerHTML = '<div class="ux u372 mt-grow mt-grow-login mt-grow-enter" role="status" aria-live="polite">' + growMarkup() +
-      '<div class="u372-nx"><span class="mtg-l">배움이 자라는 중…</span><span class="mtg-r"></span></div>' +
-      '<div class="u372-bn" aria-hidden="true">🌳 어서 오세요!</div></div>' +
-      '<button type="button" class="mt-intro-skip">건너뛰기</button>';
-    var card = wrap.firstChild;
-    fillText(card, '대한민국 수석교사', '교사 곁에 수석교사가 있습니다');
-    card.querySelector('.u372-bar').setAttribute('aria-label', '첫 화면 준비 진행');
-    document.body.appendChild(wrap);
-    var g = growCore(card), R = card.querySelector('.mtg-r'), L = card.querySelector('.mtg-l');
-    var t0 = Date.now(), pendingI = 0, closed = false, finishing = false, MIN = growRM ? 300 : 1600;
-    g.reset(); g.start();
-    var watch = setInterval(function () { R.textContent = Math.round(g.p * 100) + '%'; tryEnd(); }, 200);
-    var cap = setTimeout(function () { finish(); }, 6000);
-    function tryEnd() { if (!pendingI && Date.now() - t0 >= MIN) finish(); }
-    function finish() {
-      if (finishing) return; finishing = true;
-      clearInterval(watch); clearTimeout(cap);
-      R.textContent = '100%'; L.textContent = '나무로 자랐어요!';
-      g.finish(close);
-    }
-    function close() {
-      if (closed) return; closed = true;
-      g.stop(); clearInterval(watch); clearTimeout(cap); MT.grow.introTrack = null;
-      wrap.classList.add('is-out');
-      setTimeout(function () { wrap.remove(); }, growRM ? 0 : 500);
-      document.removeEventListener('keydown', onKey);
-    }
-    function onKey(e) { if (e.key === 'Escape') close(); }
-    document.addEventListener('keydown', onKey);
-    wrap.querySelector('.mt-intro-skip').addEventListener('click', close);
-    // api.js 가 홈 자료 조회를 여기에 알려 줍니다
-    MT.grow.introTrack = function (p) {
-      pendingI++;
-      function done() { pendingI = Math.max(0, pendingI - 1); }
-      p.then(done, done);
-      return p;
-    };
-  })();
 })();

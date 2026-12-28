@@ -34,10 +34,10 @@
       return;
     }
     root.innerHTML = (msg ? '<div class="notice-bar" role="alert" style="max-width:340px;margin:0 auto 14px">' + U.esc(msg) + '</div>' : '') +
-      '<div id="grow-login"></div>' +
+      '<div id="login-card"></div>' +
       (CFG.GOOGLE_CLIENT_ID ? '<p class="section-desc" style="text-align:center;margin:18px 0 10px">또는</p><div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div>' : '');
-    // Lucian #372 이식: 비밀번호를 확인하는 동안 성장 막대가 차오르고, 성공하면 '나무'로 레벨 업한 뒤 관리 화면을 엽니다.
-    MT.grow.login(document.getElementById('grow-login'), function (pw) {
+    // Lucian #062 이식: 버튼이 동그라미로 줄며 확인하고, 성공하면 체크 뒤 관리 화면을 엽니다.
+    MT.login(document.getElementById('login-card'), function (pw) {
       MT.grow.suppress++;
       var req = MT.api.post('adminLogin', { password: pw }, '');
       req.then(function () { MT.grow.suppress--; }, function () { MT.grow.suppress--; });
@@ -58,10 +58,9 @@
     var t = loadSession();
     if (!t || !MT.api.isLive()) { renderLogin(); return; }
     idToken = t;
-    root.innerHTML = '<div id="grow-enter"></div>';
-    // Lucian #372 이식: 저장된 로그인을 확인하는 동안에도 성장 막대가 차오른 뒤 관리 화면을 엽니다.
+    root.innerHTML = '<div id="login-resume"></div>';
     MT.grow.suppress++;
-    MT.grow.enter(document.getElementById('grow-enter'), function () {
+    MT.login.resume(document.getElementById('login-resume'), function () {
       var req = MT.api.post('me', {}, idToken);
       req.then(function () { MT.grow.suppress--; }, function () { MT.grow.suppress--; });
       return req;

@@ -147,8 +147,7 @@
 .u449.mt-pager .u449-sl{grid-template-columns:repeat(var(--slots,7),32px)}
 /* #372: 경험치 레벨 업 → '선생님의 배움 성장' 진행 표시(씨앗→새싹→잎→나무).
    배경·막대 색을 사이트 남색·청록 팔레트로, 레벨 숫자 대신 성장 단계 이름이 굴러 바뀜.
-   (1) .mt-grow-login: 관리자 로그인 카드 — 활동 버튼 자리에 비밀번호 입력 줄, 폭은 화면에 맞게 줄어듦
-   (2) .mt-grow-mini : 데이터를 불러올 때 헤더 아래에 뜨는 작은 성장 막대 */
+   .mt-grow-mini : 데이터를 불러올 때 헤더 아래에 뜨는 작은 성장 막대 */
 .u372.mt-grow{background:linear-gradient(165deg,#1E3A4F,#2B5B58);color:#F2F7F5}
 .u372.mt-grow .u372-av{background:linear-gradient(135deg,#5FA88F,#4C8DB5);box-shadow:0 0 0 3px #1E3A4F,0 0 0 5px #7FC8A9;font-size:30px;font-weight:400}
 .u372.mt-grow .u372-av em{font-style:normal;display:block;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
@@ -162,16 +161,6 @@
 .u372.mt-grow.is-fail .u372-bar{box-shadow:0 0 0 2px #FF8A8A}
 .u372.mt-grow.is-fail{animation:mtg-shake .42s cubic-bezier(.36,.07,.19,.97)}
 @keyframes mtg-shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-.u372.mt-grow-login{width:340px;max-width:100%;margin:0 auto}
-.u372.mt-grow-enter{height:200px}
-.u372.mt-grow-enter .u372-bn{top:150px}
-.u372.mt-grow-login .u372-acts{display:flex;gap:8px;bottom:24px}
-.u372.mt-grow-login .u372-acts input{flex:1;min-width:0;height:48px;padding:0 14px;border:0;border-radius:14px;background:rgba(255,255,255,.1);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);color:#fff;font:inherit;font-size:15px}
-.u372.mt-grow-login .u372-acts input::placeholder{color:#A9CFC2}
-.u372.mt-grow-login .u372-acts input:focus-visible{outline:2px solid #FFD43B;outline-offset:2px}
-.u372.mt-grow-login .u372-a{height:48px;padding:0 18px;flex:none;font-size:14px;font-weight:800;background:#FFD43B;color:#3B2A00}
-.u372.mt-grow-login .u372-a:hover{background:#FFE066}
-.u372.mt-grow-login .u372-a[disabled]{opacity:.6;cursor:default}
 .u372.mt-grow-mini{position:fixed;left:50%;top:calc(var(--header-h) + 10px);z-index:110;width:min(320px,calc(100% - 32px));height:auto;padding:12px 16px 14px;border-radius:20px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s var(--ux-ease)}
 .u372.mt-grow-mini.is-show{opacity:1;transform:translate(-50%,0)}
 .u372.mt-grow-mini .u372-pf{position:static;gap:10px}
@@ -204,12 +193,89 @@
 .glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(37,76,103,.06),var(--shadow)}
 .state-box,.stat-tile,.value-tile,.quick-card,.region-grid li{background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%)}
 
-/* #372 첫 페이지 첫 접속: 화면을 흐린 유리로 덮고 가운데 성장 카드, 다 자라면 위로 걷힘 */
-.mt-intro{position:fixed;inset:0;z-index:200;display:grid;place-items:center;padding:16px;background:rgba(244,247,245,.72);backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2);transition:opacity .5s var(--ux-ease),visibility .5s}
-.mt-intro .u372{animation:mtg-rise .6s var(--ux-ease) both;transition:transform .5s var(--ux-ease),opacity .4s}
-@keyframes mtg-rise{from{opacity:0;transform:translateY(16px) scale(.96)}}
-.mt-intro.is-out{opacity:0;visibility:hidden}
-.mt-intro.is-out .u372{transform:translateY(-24px) scale(.97)}
-.mt-intro-skip{position:absolute;right:20px;bottom:20px;min-height:40px;padding:0 16px;border:1px solid var(--line-2);border-radius:999px;background:rgba(255,255,255,.8);color:var(--ink-2);font:inherit;font-size:13.5px;cursor:pointer}
-.mt-intro-skip:hover{background:#fff;color:var(--ink)}
-.mt-intro-skip:focus-visible{outline:2px solid var(--ux-accent);outline-offset:2px}
+/* Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 (로그인 카드 피드백) */
+.u062{position:relative;width:340px;height:480px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
+.u062.shake{animation:u062-no .5s cubic-bezier(.36,.07,.19,.97)}
+@keyframes u062-no{15%{transform:translateX(-9px) rotate(-.6deg)}30%{transform:translateX(8px) rotate(.5deg)}45%{transform:translateX(-6px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
+.u062-pane{position:absolute;inset:0;padding:30px 26px 26px;display:flex;flex-direction:column;transition:transform .6s var(--ux-ease),opacity .4s}
+.u062-logo{width:44px;height:44px;border-radius:14px;background:var(--ux-grad);box-shadow:0 10px 20px -10px rgba(91,72,255,.6)}
+.u062-pane h2{margin:18px 0 4px;font-size:24px;font-weight:850;letter-spacing:-.045em}
+.u062-pane>p{margin:0 0 22px;font-size:13.5px;color:var(--ux-ink-3)}
+.u062-f{position:relative;margin-bottom:12px}
+.u062-f label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--ux-ink-2)}
+.u062-box{position:relative;display:flex;align-items:center;height:52px;border-radius:15px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .25s,background-color .25s}
+.u062-box:focus-within{background:var(--ux-surface);box-shadow:inset 0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
+.u062-f.bad .u062-box{box-shadow:inset 0 0 0 1.5px var(--ux-danger);background:color-mix(in srgb,var(--ux-danger) 6%,var(--ux-surface))}
+.u062-box input{flex:1;min-width:0;height:100%;border:0;padding:0 16px;background:none;font-size:15px;font-weight:600;color:var(--ux-ink);outline:none}
+.u062-box input:focus-visible{outline:none}
+.u062-box input::placeholder{color:var(--ux-ink-3);font-weight:500}
+.u062-eye{width:44px;height:44px;margin-right:4px;border:0;padding:0;border-radius:12px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);transition:color .2s}
+.u062-eye:hover{color:var(--ux-ink)}
+.u062-eye:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-4px}
+.u062-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.u062-lid{transform-origin:12px 12px;transition:transform .35s var(--ux-spring)}
+.u062-eye[aria-pressed="false"] .u062-lid{transform:scaleY(.5)}
+.u062-slash{stroke-dasharray:24;stroke-dashoffset:0;transition:stroke-dashoffset .35s var(--ux-ease)}
+.u062-eye[aria-pressed="true"] .u062-slash{stroke-dashoffset:24}
+.u062-caps{position:absolute;right:0;top:0;font-size:11.5px;font-weight:800;color:var(--ux-warn);opacity:0;transition:opacity .2s}
+.u062-caps.on{opacity:1}
+.u062-err{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ux-ease)}
+.u062-err>span{overflow:hidden;min-height:0;font-size:12.5px;font-weight:650;color:var(--ux-danger)}
+.u062-err>span::before{content:"";display:block;height:7px}
+.u062-f.bad .u062-err{grid-template-rows:1fr}
+.u062-go{position:relative;align-self:center;width:100%;height:54px;margin-top:auto;border:0;border-radius:17px;background:var(--ux-ink);color:var(--ux-page);font-size:15.5px;font-weight:760;overflow:hidden;transition:width .45s var(--ux-spring),border-radius .45s var(--ux-spring),background-color .4s,transform .3s var(--ux-spring)}
+.u062-go:active{transform:scale(.97)}
+.u062-go:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u062-go span{transition:opacity .2s}
+.u062-go i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;opacity:0;animation:u062-spin .7s linear infinite}
+.u062-go svg{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.u062-go svg path{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
+.u062-go.busy,.u062-go.ok{width:54px;border-radius:27px}
+.u062-go.busy span,.u062-go.ok span{opacity:0}
+.u062-go.busy i{opacity:1}
+.u062-go.ok{background:var(--ux-mint);color:var(--ux-accent-ink)}
+.u062-go.ok svg path{stroke-dashoffset:0}
+@keyframes u062-spin{to{transform:rotate(360deg)}}
+/* 사이트 적용: 이메일 칸·환영 화면을 빼고 높이 자동, 로고에 책 그림, 성공하면 카드가 살짝 떠오르며 사라짐 */
+.u062.mt-login{width:360px;max-width:100%;height:auto;margin:0 auto;animation:mtl-in .5s var(--ux-ease) backwards;transition:opacity .2s,transform .2s var(--ux-ease)}
+.u062.mt-login.shake{animation:u062-no .5s cubic-bezier(.36,.07,.19,.97)}
+.u062.mt-login.is-leave{opacity:0;transform:translateY(-8px)}
+.u062.mt-login .u062-pane{position:relative;inset:auto}
+.u062.mt-login .u062-logo{display:grid;place-items:center;background:linear-gradient(135deg,var(--primary),var(--sage));box-shadow:0 10px 20px -10px var(--ux-shadow-strong)}
+.u062.mt-login .u062-logo svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
+.u062.mt-login .u062-go{margin-top:12px;background:var(--primary);color:#fff}
+.u062.mt-login .u062-go.ok{background:var(--ux-mint)}
+@keyframes mtl-in{from{opacity:0;transform:translateY(14px)}}
+.mt-resume{display:flex;flex-direction:column;align-items:center;gap:14px;padding:72px 0;color:var(--ink-3);font-size:14.5px;animation:mtl-fade .4s ease .3s backwards}
+.mt-resume i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--primary);border-right-color:transparent;animation:u062-spin .7s linear infinite}
+@keyframes mtl-fade{from{opacity:0}}
+
+/* Lucian UX/UI Prompt #216 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#216 (차례로 올라오는 첫 화면)
+   Lucian UX/UI Prompt #251 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#251 (차례로 떠오르는 카드)
+   사이트 적용: 홈에서 배지 → 제목 두 줄 → 설명 → 버튼 → 핵심 가치 카드 → 바로가기 카드 순으로 등장. 카드 기울기는 24° → 8° 로 줄임.
+   index.html 머리 스크립트가 첫 접속·새로고침일 때만 <html class="mt-enter"> 를 붙이며, 다른 메뉴에서 돌아올 때는 재생하지 않습니다. */
+body[data-page="home"] main{animation:none;isolation:isolate}
+.mte-ln{display:inline-block;overflow:hidden;vertical-align:top;max-width:100%;padding:.08em .06em .14em 0;margin:-.08em -.06em -.14em 0}
+.mte-ln>span{display:inline-block}
+@media (prefers-reduced-motion:no-preference){
+.mt-enter .hero .eyebrow-pill,.mt-enter .hero-lead,.mt-enter .hero-cta{animation:mte-fade .55s ease var(--d) backwards,mte-rise .7s cubic-bezier(.2,.8,.2,1) var(--d) backwards}
+.mt-enter .hero .eyebrow-pill{--d:.18s}
+.mt-enter .hero-lead{--d:.62s}
+.mt-enter .hero-cta{--d:.76s}
+.mt-enter .mte-ln>span{animation:mte-line .75s cubic-bezier(.2,.8,.2,1) .3s backwards}
+.mt-enter br+.mte-ln>span{animation-delay:.44s}
+.mt-enter .hero-card{animation:mte-fade .6s ease .7s backwards,mte-card 1.1s cubic-bezier(.2,.8,.2,1) .7s backwards}
+.mt-enter .quick-card{--d:.9s;animation:mte-fade .55s ease var(--d) backwards,mte-quick .7s cubic-bezier(.2,.8,.2,1) var(--d) backwards}
+.mt-enter .quick-card .ico{animation:mte-pop .55s cubic-bezier(.3,1.7,.5,1) calc(var(--d) + .18s) backwards}
+.mt-enter .quick-card:nth-child(2){--d:.99s}
+.mt-enter .quick-card:nth-child(3){--d:1.08s}
+.mt-enter .quick-card:nth-child(4){--d:1.17s}
+.mt-enter .quick-card:nth-child(5){--d:1.26s}
+.mt-enter .quick-card:nth-child(6){--d:1.35s}
+}
+@keyframes mte-fade{from{opacity:0}}
+@keyframes mte-rise{from{transform:translateY(14px)}}
+@keyframes mte-line{from{transform:translateY(115%)}}
+@keyframes mte-card{from{transform:perspective(900px) translateY(36px) rotateX(8deg) scale(.96)}to{transform:perspective(900px) translateY(0) rotateX(0) scale(1)}}
+@keyframes mte-quick{from{transform:translateY(26px) scale(.97)}}
+@keyframes mte-pop{from{transform:scale(.4)}}
