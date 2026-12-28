@@ -12,13 +12,13 @@ const { createContext } = require('./gas-mock');
 const ROOT = path.join(__dirname, '..');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.json': 'application/json', '.svg': 'image/svg+xml', '.xml': 'application/xml' };
 const future = Math.floor(Date.now() / 1000) + 3600;
-const gas = createContext({ tokens: { 'tok-admin': { aud: 'test-client', iss: 'accounts.google.com', exp: String(future), email_verified: 'true', sub: 'a1', email: 'admin@example.com', name: '관리자' } } });
+const gas = createContext({ tokens: { 'tok-admin': { aud: 'test-client', iss: 'accounts.google.com', exp: String(future), email_verified: 'true', sub: 'a1', email: 'admin@example.com', name: '관리자' }, 'tok-teacher': { aud: 'test-client', iss: 'accounts.google.com', exp: String(future), email_verified: 'true', sub: 't1', email: 'teacher@school.kr', name: '김수석' } } });
 gas.run('setup()');
 
 const results = [];
 async function step(name, fn) {
   try { await fn(); results.push(['PASS', name]); console.log('PASS', name); }
-  catch (e) { results.push(['FAIL', name, e.message]); console.log('FAIL', name, '\n   ', e.message.split('\n')[0]); }
+  catch (e) { results.push(['FAIL', name, e.message]); console.log('FAIL', name, e.message); }
 }
 
 function staticServer() {
@@ -62,7 +62,7 @@ function apiServer() {
       await p.route('**/accounts.google.com/gsi/client', (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: `
         window.google = { accounts: { id: {
           initialize(o) { this.cb = o.callback; },
-          renderButton(el) { const b = document.createElement('button'); b.type='button'; b.textContent = 'Google로 로그인(테스트)'; b.id='fake-gsi'; b.onclick = () => this.cb({ credential: 'tok-admin' }); el.appendChild(b); },
+          renderButton(el) { const b = document.createElement('button'); b.type='button'; b.textContent = 'Google로 로그인(테스트)'; b.id='fake-gsi'; b.onclick = () => this.cb({ credential: window.__cred || 'tok-admin' }); el.appendChild(b); },
           disableAutoSelect() {}
         } } };` }));
     } else {
@@ -76,13 +76,14 @@ function apiServer() {
 
   /* ---------- 예시 데이터 모드 ---------- */
   const p = await page({ viewport: { width: 1280, height: 900 } });
-  await step('메인: 예시 안내, 소식·카드·일정 표시, 통계는 숫자 없이 준비 중', async () => {
+  await step('메인: 예시 안내, 자료가 있는 칸과 메뉴만 표시', async () => {
     await p.goto(B + 'index.html'); await p.waitForSelector('#home-lessons .post-card');
     assert.ok(await p.isVisible('[data-sample-notice] .notice-bar'));
     assert.equal(await p.locator('#home-lessons .post-card').count(), 3);
     assert.ok((await p.locator('#home-news li').count()) >= 1);
     assert.ok((await p.locator('#home-events .event-item').count()) >= 1);
-    assert.match(await p.textContent('#home-stats'), /확인된 현황 자료를 준비/);
+    await p.waitForSelector('.gnb [data-optional="community"]', { state: 'visible' });
+    assert.equal(await p.locator('.gnb-sub').count(), 0);
   });
   await step('섹션: 분류 탭(키보드), 필터, URL 공유, 빈 결과·초기화', async () => {
     await p.goto(B + 'pages/lessons.html'); await p.waitForSelector('#list .post-card');
@@ -136,11 +137,10 @@ function apiServer() {
   });
 
   const m = await page({ viewport: { width: 375, height: 800 }, isMobile: true, hasTouch: true });
-  await step('모바일 375px: 메뉴 열기·하위 메뉴·Esc 닫기, 가로 넘침 없음', async () => {
+  await step('모바일 375px: 메뉴 열기·Esc 닫기, 가로 넘침 없음', async () => {
     await m.goto(B + 'index.html'); await m.waitForSelector('#home-lessons .post-card');
     assert.equal(await m.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await m.click('.menu-toggle'); assert.ok(await m.isVisible('#mobile-nav'));
-    await m.click('[aria-controls="m-lessons"]'); assert.ok(await m.isVisible('#m-lessons'));
     await m.keyboard.press('Escape'); assert.ok(await m.isHidden('#mobile-nav'));
     assert.equal(await m.evaluate(() => document.activeElement.classList.contains('menu-toggle')), true);
   });
@@ -148,8 +148,12 @@ function apiServer() {
   /* ---------- API 연동 모드 (모의 GAS) ---------- */
   const a = await page({ viewport: { width: 1280, height: 900 } }, true);
   await step('API 모드: 빈 데이터일 때 준비 중 화면(가짜 실적 없음)', async () => {
+    await a.goto(B + 'index.html'); await a.waitForTimeout(500);
+    assert.equal(await a.locator('.state-box:visible').count(), 0, '첫 화면에 빈 안내 칸이 없음');
+    assert.deepEqual(await a.locator('.gnb-link:visible').allTextContents(), ['수석교사 소개', '수업 나눔', '교사 성장 지원', '수석교사 되기']);
     await a.goto(B + 'pages/research.html'); await a.waitForSelector('#list .state-box');
-    assert.match(await a.textContent('#list'), /준비 중입니다/);
+    assert.match(await a.textContent('#list'), /아직 올라온 자료가 없습니다/);
+    assert.ok(await a.isHidden('#filter-form'));
     assert.ok(await a.isHidden('[data-sample-notice]'));
   });
   await step('관리자: 로그인 → 대시보드 → 콘텐츠 등록·게시 → 공개 화면 반영', async () => {
@@ -202,6 +206,51 @@ function apiServer() {
     await a.waitForFunction(() => document.title.endsWith('대한민국 수석교사 플랫폼'));
   });
 
+  const t = await page({ viewport: { width: 1280, height: 900 }, acceptDownloads: true }, true);
+  await t.addInitScript(() => { window.__cred = 'tok-teacher'; });
+  const api = (tok, action, payload) => gas.post({ action, idToken: tok, requestId: 'e2e-' + Math.random().toString(36).slice(2) + '-xxxx', payload });
+  let memberPost;
+  await step('회원 전용 글: 비회원에게는 제목·요약만', async () => {
+    const f = api('tok-admin', 'uploadFile', { name: '지도안.pdf', mimeType: 'application/pdf', base64: Buffer.from('PDF!').toString('base64'), visibility: 'members' }).data;
+    memberPost = api('tok-admin', 'submitPost', { title: '회원에게만 나누는 지도안', categoryId: 'lessons.materials', summary: '요약은 누구나', body: '## 회원 본문', visibility: 'members', status: 'published', attachmentIds: [f.id], resource: {} }).data.id;
+    await t.goto(B + 'pages/post.html?id=' + memberPost); await t.waitForSelector('.lock-box');
+    const txt = await t.textContent('#post-root');
+    assert.match(txt, /요약은 누구나/); assert.ok(!/회원 본문|지도안\.pdf/.test(txt));
+  });
+  await step('회원가입: Google 확인 → 필수 항목·동의 확인 → 신청 → 승인 대기', async () => {
+    await t.goto(B + 'pages/join.html'); await t.click('#fake-gsi');
+    await t.waitForSelector('#mb-name'); assert.equal(await t.inputValue('#mb-name'), '김수석');
+    await t.click('.member-card [type=submit]'); assert.match(await t.textContent('[data-err]'), /직위/);
+    await t.selectOption('#mb-pos', '수석교사'); await t.fill('#mb-school', '한빛초등학교'); await t.selectOption('#mb-region', '경기'); await t.selectOption('#mb-level', '초등학교');
+    await t.click('.member-card [type=submit]'); assert.match(await t.textContent('[data-err]'), /동의/);
+    if (process.env.SHOT) await t.screenshot({ path: process.env.SHOT + '/join.png', fullPage: true });
+    await t.check('[name=consent]'); await t.click('.member-card [type=submit]');
+    await t.waitForSelector('text=가입 신청을 받았습니다');
+    assert.equal(await t.textContent('[data-account]'), '내 정보');
+    if (process.env.SHOT) await t.screenshot({ path: process.env.SHOT + '/pending.png' });
+    await t.goto(B + 'pages/post.html?id=' + memberPost); await t.waitForSelector('.lock-box');
+    assert.match(await t.textContent('.lock-box'), /승인을 기다리고/);
+    if (process.env.SHOT) await t.screenshot({ path: process.env.SHOT + '/lock.png' });
+  });
+  await step('관리자 승인 → 회원이 본문 열람·첨부 내려받기', async () => {
+    await a.goto(B + 'pages/admin.html'); await a.click('#fake-gsi'); await a.waitForSelector('.stat-grid');
+    await a.click('[data-tab="users"]'); await a.waitForSelector('[data-ok]');
+    if (process.env.SHOT) await a.screenshot({ path: process.env.SHOT + '/users.png' });
+    await a.click('[data-ok]'); await a.waitForSelector('[data-ok]', { state: 'detached' });
+    await t.goto(B + 'pages/post.html?id=' + memberPost); await t.waitForSelector('.prose h2');
+    assert.match(await t.textContent('.prose'), /회원 본문/);
+    const [d] = await Promise.all([t.waitForEvent('download'), t.click('[data-file]')]);
+    assert.equal(d.suggestedFilename(), '지도안.pdf');
+    assert.equal(fs.readFileSync(await d.path(), 'utf8'), 'PDF!');
+  });
+  await step('회원 로그아웃 → 다시 로그인하면 보던 글로, 탈퇴하면 정보 삭제', async () => {
+    await t.goto(B + 'pages/member.html'); await t.click('[data-logout]'); await t.waitForSelector('#fake-gsi');
+    await t.goto(B + 'pages/post.html?id=' + memberPost); await t.click('.lock-box .btn-primary');
+    await t.click('#fake-gsi'); await t.waitForURL(/post\.html/); await t.waitForSelector('.prose h2');
+    await t.goto(B + 'pages/member.html'); await t.click('[data-withdraw]'); await t.click('.modal-foot .btn-danger');
+    await t.waitForSelector('#fake-gsi');
+    assert.equal(JSON.stringify(gas.sheets.Users.data).includes('teacher@school.kr'), false);
+  });
   await step('콘솔 오류 없음', async () => { assert.deepEqual(errors, []); });
 
   await browser.close(); s1.close(); s2.close();

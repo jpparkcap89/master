@@ -100,7 +100,7 @@
   function filterPosts(all, params) {
     var q = norm(params.q);
     var list = all.filter(function (p) {
-      if (p.status !== 'published' || p.visibility !== 'public') return false;
+      if (p.status !== 'published' || (p.visibility !== 'public' && p.visibility !== 'members')) return false;
       if (params.section && p.section !== params.section) return false;
       if (params.category && p.categoryId !== params.category) return false;
       if (params.region && p.region !== params.region) return false;

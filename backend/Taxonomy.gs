@@ -46,6 +46,7 @@ var TAXONOMY = {
   },
   {
    "key": "teachers",
+   "optional": true,
    "page": "teachers.html",
    "title": "전국 수석교사",
    "emoji": "🗺️",
@@ -166,6 +167,7 @@ var TAXONOMY = {
   },
   {
    "key": "research",
+   "optional": true,
    "page": "research.html",
    "title": "교육 연구",
    "emoji": "🔬",
@@ -206,6 +208,7 @@ var TAXONOMY = {
   },
   {
    "key": "future",
+   "optional": true,
    "page": "future.html",
    "title": "미래교육",
    "emoji": "🤖",
@@ -296,6 +299,7 @@ var TAXONOMY = {
   },
   {
    "key": "community",
+   "optional": true,
    "page": "community.html",
    "title": "소통과 나눔",
    "emoji": "💬",

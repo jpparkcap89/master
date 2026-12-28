@@ -72,6 +72,62 @@
   U.catName = function (id) { var c = TX.category(id); return c ? c.name : ''; };
   U.sectionOf = function (id) { return TX.section(String(id || '').split('.')[0]); };
 
+  /* =================== 회원 세션 =================== */
+  // 서버 세션 토큰(최대 6시간)만 이 브라우저에 둡니다. 비밀번호나 Google 토큰은 저장하지 않습니다.
+  var MKEY = 'mt_member';
+  MT.session = {
+    get: function () { try { var o = JSON.parse(localStorage.getItem(MKEY) || 'null'); return o && o.token && o.exp > Date.now() ? o : null; } catch (e) { return null; } },
+    token: function () { var o = this.get(); return o ? o.token : ''; },
+    set: function (r) { this._w({ token: r.token, exp: Date.now() + r.expiresIn * 1000, status: r.user.status }); },
+    user: function (u) { var o = this.get(); if (o) { o.status = u.status; this._w(o); } },
+    clear: function () { try { localStorage.removeItem(MKEY); } catch (e) { /* 저장소 사용 불가 */ } initAccount(); },
+    _w: function (o) { try { localStorage.setItem(MKEY, JSON.stringify(o)); } catch (e) { /* 저장소 사용 불가 */ } initAccount(); }
+  };
+  function initAccount() {
+    var on = !!MT.session.get();
+    document.querySelectorAll('[data-account]').forEach(function (el) { el.textContent = on ? '내 정보' : '로그인'; });
+  }
+  var gsiPromise;
+  MT.loadGsi = function () {
+    if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
+    if (gsiPromise) return gsiPromise;
+    gsiPromise = new Promise(function (res, rej) {
+      var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+      s.onload = res; s.onerror = function () { gsiPromise = null; rej(new Error('gsi')); }; document.head.appendChild(s);
+    });
+    return gsiPromise;
+  };
+
+  /* =================== 자료가 있는 것만 보이기 =================== */
+  var settingsP, countsP;
+  MT.settings = function () { return settingsP || (settingsP = MT.api.get('getSettings').catch(function () { settingsP = null; return null; })); };
+  // 분류별 건수. 서버가 알려 주지 않으면 목록으로 세고, 자료가 많아 셀 수 없으면 null(모두 표시).
+  MT.counts = function () {
+    return countsP || (countsP = MT.settings().then(function (s) {
+      if (s && s.counts) return s.counts;
+      return MT.api.get('listPosts', { pageSize: 30 }).then(function (r) {
+        if (r.total > r.items.length) return null;
+        var c = {}; r.items.forEach(function (p) { c[p.categoryId] = (c[p.categoryId] || 0) + 1; });
+        return c;
+      });
+    }).catch(function () { return {}; }));
+  };
+  // data-when: 내용이 생기면 나타나는 칸 / data-group: 그 칸들을 묶은 영역
+  U.reveal = function (el) {
+    var w = el.closest('[data-when]'); if (w) w.hidden = false;
+    var g = el.closest('[data-group]'); if (g) g.hidden = false;
+  };
+  function initMenu() {
+    var items = document.querySelectorAll('[data-optional]'), KEY = 'mt_menu';
+    function apply(keys) { items.forEach(function (el) { el.hidden = !!keys && keys.indexOf(el.getAttribute('data-optional')) < 0; }); }
+    try { var saved = JSON.parse(localStorage.getItem(KEY) || 'null'); if (saved) apply(saved); } catch (e) { /* 처음 방문 */ }
+    MT.counts().then(function (c) {
+      var keys = c && Object.keys(c).map(function (id) { return id.split('.')[0]; }).filter(function (k, i, a) { return a.indexOf(k) === i; });
+      apply(keys);
+      try { if (keys) localStorage.setItem(KEY, JSON.stringify(keys)); } catch (e) { /* 저장소 사용 불가 */ }
+    });
+  }
+
   /* =================== 상태 화면 =================== */
   U.loading = function (el, n) {
     var h = '';
@@ -101,6 +157,7 @@
     if (p.subject) meta.push(U.esc(p.subject));
     var badges = '<span class="badge cat">' + U.esc(U.catName(p.categoryId) || (sec ? sec.title : '')) + '</span>';
     if (p.sample) badges += '<span class="badge sample" title="실제 자료가 아닌 화면 구성용 예시입니다">예시</span>';
+    if (p.visibility === 'members') badges += '<span class="badge lock">🔒 회원 전용</span>';
     if (p.resource && p.resource.status === 'superseded') badges += '<span class="badge old">이전 버전</span>';
     return '<article class="post-card"><div class="card-band tone-' + tone + '" aria-hidden="true"></div>' +
       '<div class="card-top">' + badges + '</div>' +
@@ -209,7 +266,7 @@
   }
 
   function initSettings() {
-    MT.api.get('getSettings').then(function (s) {
+    MT.settings().then(function (s) {
       if (!s || !s.appName) return;
       document.querySelectorAll('[data-app-name]').forEach(function (el) { el.textContent = s.appName; });
       var t = document.title, idx = t.lastIndexOf(' | ');
@@ -231,37 +288,33 @@
 
   /* =================== 메인 =================== */
   function home() {
-    function fillMini(el, params, emptyMsg) {
+    // 올라온 내용이 있는 칸만 보여 줍니다(빈 '준비 중' 칸을 늘어놓지 않음).
+    function fillMini(el, params) {
       MT.api.get('listPosts', Object.assign({ pageSize: 5 }, params)).then(function (r) {
-        if (!r.items.length) { el.innerHTML = '<li class="state-box" style="padding:24px"><p>' + U.esc(emptyMsg) + '</p></li>'; return; }
+        if (!r.items.length) return;
         el.innerHTML = r.items.map(function (p) {
-          return '<li><a href="' + U.postUrl(p.id) + '"><span class="t">' + (p.sample ? '<span class="badge sample">예시</span> ' : '') + U.esc(p.title) + '</span><span class="d">' + U.date(p.publishedAt) + '</span></a></li>';
+          return '<li><a href="' + U.postUrl(p.id) + '"><span class="t">' + (p.sample ? '<span class="badge sample">예시</span> ' : '') + (p.visibility === 'members' ? '<span aria-label="회원 전용">🔒</span> ' : '') + U.esc(p.title) + '</span><span class="d">' + U.date(p.publishedAt) + '</span></a></li>';
         }).join('');
-      }).catch(function (e) { el.innerHTML = '<li class="state-box error" style="padding:24px"><p>' + U.esc(e.message) + '</p></li>'; });
+        U.reveal(el);
+      }).catch(function () { /* 첫 화면에서는 숨겨 둠 */ });
     }
-    function fillCards(el, params, emptyMsg) {
-      U.loading(el, 3);
-      var run = function () {
-        MT.api.get('listPosts', Object.assign({ pageSize: 3 }, params)).then(function (r) {
-          el.removeAttribute('aria-busy');
-          if (!r.items.length) return U.empty(el, '준비 중입니다', emptyMsg);
-          el.innerHTML = r.items.map(U.card).join('');
-        }).catch(function (e) { U.error(el, e, run); });
-      };
-      run();
+    function fillCards(el, params) {
+      MT.api.get('listPosts', Object.assign({ pageSize: 3 }, params)).then(function (r) {
+        if (!r.items.length) return;
+        el.innerHTML = r.items.map(U.card).join('');
+        U.reveal(el);
+      }).catch(function () { /* 첫 화면에서는 숨겨 둠 */ });
     }
-    var news = document.getElementById('home-news'); if (news) fillMini(news, { section: 'community' }, '등록된 소식이 아직 없습니다.');
-    var brief = document.getElementById('home-briefing'); if (brief) fillMini(brief, { category: 'research.briefing' }, '연구 브리핑을 준비하고 있습니다.');
-    var lessons = document.getElementById('home-lessons'); if (lessons) fillCards(lessons, { section: 'lessons' }, '수업 자료를 준비하고 있습니다.');
-    var feat = document.getElementById('home-featured'); if (feat) fillCards(feat, { featured: 1 }, '이달의 추천 콘텐츠를 준비하고 있습니다.');
+    var news = document.getElementById('home-news'); if (news) fillMini(news, { section: 'community' });
+    var brief = document.getElementById('home-briefing'); if (brief) fillMini(brief, { category: 'research.briefing' });
+    var lessons = document.getElementById('home-lessons'); if (lessons) fillCards(lessons, { section: 'lessons' });
     var ev = document.getElementById('home-events'); if (ev) events(ev, 5);
-    var st = document.getElementById('home-stats'); if (st) stats(st);
   }
 
   function events(el, size) {
     el.innerHTML = '<li class="sr-only">불러오는 중입니다</li>';
     MT.api.get('listEvents', { pageSize: size || 20 }).then(function (r) {
-      if (!r.items.length) { el.innerHTML = '<li class="state-box" style="padding:24px"><p>예정된 행사·연수 일정이 없습니다.</p></li>'; return; }
+      if (!r.items.length) { el.innerHTML = ''; return; }
       el.innerHTML = r.items.map(function (e) {
         var d = U.datePartsKST(e.startAt);
         var link = U.safeUrl(e.link);
@@ -271,21 +324,20 @@
           '<span><time datetime="' + U.esc(e.startAt) + '">' + U.date(e.startAt) + '</time>' + (e.endAt && e.endAt.slice(0, 10) !== e.startAt.slice(0, 10) ? ' ~ ' + U.date(e.endAt) : '') + ' · ' + U.esc(e.region || '') + (e.venue ? ' · ' + U.esc(e.venue) : '') + '</span>' +
           '<span>주최: ' + U.esc(e.organizer || '-') + '</span></div></li>';
       }).join('');
-    }).catch(function (e) { el.innerHTML = '<li class="state-box error" style="padding:24px"><p>' + U.esc(e.message) + '</p></li>'; });
+      U.reveal(el);
+    }).catch(function () { el.innerHTML = ''; });
   }
 
   function stats(el) {
     MT.api.get('listStatistics').then(function (r) {
-      if (!r.items.length) {
-        el.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">📊</span><strong>확인된 현황 자료를 준비하고 있습니다</strong><p>공식 기관이 발표한 자료의 출처와 기준일을 확인한 뒤 게시합니다. 확인되지 않은 숫자는 표시하지 않습니다.</p></div>';
-        return;
-      }
+      if (!r.items.length) return;
+      U.reveal(el);
       el.innerHTML = '<div class="table-wrap"><table class="table"><caption>시·도별 수석교사 현황</caption><thead><tr><th scope="col">연도</th><th scope="col">지역</th><th scope="col">학교급</th><th scope="col">인원</th><th scope="col">출처·기준일</th></tr></thead><tbody>' +
         r.items.map(function (s) {
           var u = U.safeUrl(s.sourceUrl);
           return '<tr><td>' + U.esc(s.year) + '</td><td>' + U.esc(s.region) + '</td><td>' + U.esc(s.schoolLevel || '전체') + '</td><td>' + U.esc(s.count) + '명</td><td>' + (u ? '<a href="' + U.esc(u) + '" target="_blank" rel="noopener noreferrer">출처</a>' : '') + ' · ' + U.date(s.verifiedAt) + ' 확인</td></tr>';
         }).join('') + '</tbody></table></div>';
-    }).catch(function (e) { U.error(el, e, function () { stats(el); }); });
+    }).catch(function () { /* 자료가 없을 때와 같이 숨겨 둠 */ });
   }
 
   /* =================== 섹션 목록 =================== */
@@ -312,7 +364,10 @@
         var to = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabBtns.length - 1 : null;
         if (to === null) return;
         e.preventDefault();
-        var t = tabBtns[(to + tabBtns.length) % tabBtns.length]; t.focus(); selectTab(t);
+        if (to < 0) to = tabBtns.length - 1;
+        var step = e.key === 'ArrowLeft' || e.key === 'End' ? -1 : 1, n = tabBtns.length;
+        for (to = to % n; tabBtns[to].hidden; to = (to + step + n) % n);
+        var t = tabBtns[to]; t.focus(); selectTab(t);
       });
     });
     function selectTab(b) {
@@ -321,6 +376,17 @@
       b.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       load();
     }
+
+    // 자료가 있는 분류만 탭으로 보여 줍니다. 자료가 몇 건 안 되면 검색 필터도 접어 둡니다.
+    MT.counts().then(function (c) {
+      if (!c) return;
+      var total = 0, shown = 0;
+      sec.cats.forEach(function (x) { total += c[x.id] || 0; if (c[x.id]) shown++; });
+      tabBtns.forEach(function (b) { var id = b.getAttribute('data-cat'); b.hidden = !!id && !c[id] && state.category !== id; });
+      tabs.hidden = shown < 2 && !state.category;
+      var filtered = state.q || state.region || state.schoolLevel || state.subject || state.year;
+      if (total <= 6 && !filtered) { form.hidden = true; document.querySelector('.list-toolbar').hidden = true; }
+    });
 
     // 필터 값 채우기
     function fillSelect(name, values) {
@@ -371,7 +437,12 @@
               form.reset();
               tabBtns[0].click();
             });
-          } else U.empty(list, '준비 중입니다', '이 메뉴의 자료를 모으고 있습니다. 공식 자료와 검증된 사례부터 차례로 등록합니다.');
+          } else {
+            // 안내 글이 있는 메뉴는 자료실 영역을 숨기고, 없는 메뉴는 한 줄 안내만 남깁니다.
+            tabs.hidden = form.hidden = document.querySelector('.list-toolbar').hidden = true;
+            if (!sec.optional && key !== 'lessons') document.getElementById('archive').hidden = true;
+            else U.empty(list, '아직 올라온 자료가 없습니다', '첫 자료가 올라오면 이곳에 표시됩니다.', '<a class="btn btn-secondary btn-sm" href="' + BASE + 'index.html">홈으로</a>');
+          }
           pager.innerHTML = '';
           return;
         }
@@ -389,14 +460,12 @@
 
   function profiles(el) {
     MT.api.get('listProfiles', { pageSize: 12 }).then(function (r) {
-      if (!r.items.length) {
-        el.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">🙋</span><strong>공개 프로필을 준비하고 있습니다</strong><p>프로필은 수석교사 본인이 공개에 동의한 경우에만 게시합니다. 회원 승인과 동의 절차는 2단계에서 열립니다.</p></div>';
-        return;
-      }
+      if (!r.items.length) return;
+      U.reveal(el);
       el.innerHTML = '<div class="card-grid">' + r.items.map(function (p, i) {
         return '<article class="post-card"><div class="card-band tone-' + TX.TONES[i % 4] + '" aria-hidden="true"></div><h3>' + U.esc(p.displayName) + '</h3><p class="summary">' + U.esc(p.bio || '') + '</p><div class="meta">' + [p.region, p.schoolLevel, p.subject, p.expertise].filter(Boolean).map(U.esc).join(' · ') + '</div></article>';
       }).join('') + '</div>';
-    }).catch(function (e) { U.error(el, e, function () { profiles(el); }); });
+    }).catch(function () { /* 자료가 없을 때와 같이 숨겨 둠 */ });
   }
 
   /* =================== 상세 =================== */
@@ -405,11 +474,36 @@
     var id = U.params().id;
     if (!id) { U.empty(root, '자료를 찾을 수 없습니다', '주소가 올바른지 확인해 주세요.', '<a class="btn btn-secondary btn-sm" href="' + BASE + 'index.html">홈으로</a>'); return; }
     root.innerHTML = '<div class="detail-main"><div class="skeleton sk-title"></div><div class="skeleton sk-line" style="margin-top:16px"></div><div class="skeleton sk-line" style="margin-top:10px;width:60%"></div></div>';
-    MT.api.get('getPost', { id: id }).then(function (r) { renderPost(root, r.post, r.related || []); })
+    MT.api.get('getPost', { id: id }).then(function (r) {
+      var tok = MT.session.token();
+      if (!r.post.locked || !tok) return r;
+      // 회원 전용 글: 승인 회원이면 본문까지 다시 받고, 승인 전이거나 로그인이 끝났으면 잠긴 화면을 보여 줍니다.
+      return MT.api.post('memberGetPost', { id: id }, tok).catch(function (e) {
+        if (e.code === 'UNAUTHENTICATED') MT.session.clear();
+        else if (e.code !== 'FORBIDDEN') throw e;
+        return r;
+      });
+    }).then(function (r) { renderPost(root, r.post, r.related || []); })
       .catch(function (e) {
         if (e.code === 'NOT_FOUND') U.empty(root, '자료를 찾을 수 없습니다', '삭제되었거나 비공개로 전환된 자료일 수 있습니다.', '<a class="btn btn-secondary btn-sm" href="' + BASE + 'index.html">홈으로</a>');
         else U.error(root, e, postPage);
       });
+  }
+
+  function lockBox(p) {
+    var ses = MT.session.get(), next = '?next=' + encodeURIComponent('post.html?id=' + p.id);
+    if (ses) return '<div class="state-box lock-box"><span class="ico" aria-hidden="true">🔒</span><strong>승인을 기다리고 있습니다</strong><p>관리자가 가입을 승인하면 이 자료의 본문과 첨부 파일을 볼 수 있습니다.</p><a class="btn btn-secondary btn-sm" href="' + BASE + 'pages/member.html">내 정보 보기</a></div>';
+    return '<div class="state-box lock-box"><span class="ico" aria-hidden="true">🔒</span><strong>회원 전용 자료입니다</strong><p>로그인하면 본문과 첨부 파일을 볼 수 있습니다.</p><div class="member-actions"><a class="btn btn-primary btn-sm" href="' + BASE + 'pages/member.html' + next + '">로그인</a><a class="btn btn-secondary btn-sm" href="' + BASE + 'pages/join.html">회원가입</a></div></div>';
+  }
+  function downloadMemberFile(postId, btn) {
+    btn.disabled = true;
+    MT.api.post('memberGetFile', { postId: postId, fileId: btn.getAttribute('data-file') }, MT.session.token()).then(function (f) {
+      var bin = atob(f.base64), n = bin.length, buf = new Uint8Array(n);
+      while (n--) buf[n] = bin.charCodeAt(n);
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([buf], { type: f.mimeType })); a.download = f.name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    }).catch(function (e) { MT.toast(e.message, { type: 'error' }); }).then(function () { btn.disabled = false; });
   }
 
   function renderPost(root, p, related) {
@@ -437,6 +531,7 @@
     row('최종 수정', p.updatedAt ? U.date(p.updatedAt) : '');
 
     var attach = (p.attachments || []).map(function (a) {
+      if (a.visibility === 'members') return '<li><button type="button" class="attach-btn" data-file="' + U.esc(a.id) + '"><span aria-hidden="true">📎</span>' + U.esc(a.name) + '<span class="sr-only"> 내려받기</span></button></li>';
       var u = U.safeUrl(a.url); if (!u) return '';
       return '<li><a href="' + U.esc(u) + '" target="_blank" rel="noopener noreferrer"><span aria-hidden="true">📎</span>' + U.esc(a.name) + '<span class="sr-only"> 내려받기 (새 창)</span></a></li>';
     }).join('');
@@ -446,11 +541,11 @@
 
     root.innerHTML = '<div class="detail-layout"><article class="detail-main">' +
       '<header class="detail-head"><div class="card-top" style="display:flex;gap:6px;flex-wrap:wrap"><span class="badge cat">' + U.esc(cat ? cat.name : '') + '</span>' +
-      (p.sample ? '<span class="badge sample">예시 자료</span>' : '') + (r.status === 'superseded' ? '<span class="badge old">이전 버전</span>' : '') + '</div>' +
+      (p.visibility === 'members' ? '<span class="badge lock">🔒 회원 전용</span>' : '') + (p.sample ? '<span class="badge sample">예시 자료</span>' : '') + (r.status === 'superseded' ? '<span class="badge old">이전 버전</span>' : '') + '</div>' +
       '<h1>' + U.esc(p.title) + '</h1></header>' +
       (p.sample ? '<div class="notice-bar" role="note" style="margin-bottom:16px"><span aria-hidden="true">📌</span><span>이 글은 화면 구성을 보여 주기 위한 <strong>예시</strong>입니다. 실제 실적이나 공식 자료가 아닙니다.</span></div>' : '') +
       (p.summary ? '<p class="detail-summary">' + U.esc(p.summary) + '</p>' : '') +
-      '<div class="prose" style="margin-top:24px">' + U.markdown(p.body) + '</div>' +
+      (p.locked ? lockBox(p) : '<div class="prose" style="margin-top:24px">' + U.markdown(p.body) + '</div>') +
       '</article><aside class="detail-side" aria-label="자료 정보">' +
       '<div class="table-wrap"><table class="table kv"><caption>자료 정보</caption><tbody>' + rows.join('') + '</tbody></table></div>' +
       (attach ? '<div class="info-card"><h3>첨부 파일</h3><ul class="attach-list">' + attach + '</ul></div>' : '') +
@@ -459,6 +554,7 @@
       '</aside></div>' +
       (related.length ? '<section class="section-tight" aria-labelledby="rel-h"><div class="section-head"><h2 id="rel-h" class="section-title">같은 분류의 자료</h2></div><div class="card-grid">' + related.slice(0, 3).map(U.card).join('') + '</div></section>' : '');
 
+    root.querySelectorAll('[data-file]').forEach(function (b) { b.addEventListener('click', function () { downloadMemberFile(p.id, b); }); });
     root.querySelector('[data-share]').addEventListener('click', function () {
       var url = location.href;
       (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(function () {
@@ -503,6 +599,8 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     initHeader();
+    initAccount();
+    initMenu();
     initSettings();
     initSampleNotice();
     faqs();

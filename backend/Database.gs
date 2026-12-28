@@ -9,7 +9,8 @@
 
 var SCHEMA = {
   Settings: ['key', 'value', 'updatedAt'],
-  Users: ['id', 'authSubject', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt'],
+  Users: ['id', 'authSubject', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt',
+    'school', 'region', 'schoolLevel', 'subject', 'position', 'consentAt'],
   Profiles: ['id', 'userId', 'displayName', 'region', 'schoolLevel', 'subject', 'expertise', 'bio', 'photoId', 'consentAt', 'visibility', 'updatedAt'],
   Posts: ['id', 'categoryId', 'type', 'title', 'summary', 'body', 'authorId', 'authorName', 'region', 'schoolLevel', 'subject', 'tags',
     'status', 'visibility', 'featured', 'attachmentIds', 'reviewNote', 'publishedAt', 'createdAt', 'updatedAt', 'deletedAt', 'version'],
@@ -152,6 +153,22 @@ function update_(name, id, patch) {
   sheet_(name).getRange(cur._row, 1, 1, head.length).setValues([head.map(function (h) { return writeCell_(next[h], h); })]);
   delete _memo[name];
   return next;
+}
+
+function remove_(name, id) {
+  delete _memo[name];
+  var cur = findBy_(name, 'id', id);
+  if (!cur) throw err_('NOT_FOUND', '대상을 찾을 수 없습니다.');
+  sheet_(name).deleteRow(cur._row);
+  delete _memo[name];
+}
+// 예전에 만든 시트에 새 항목 칸이 없으면 머리글만 오른쪽에 덧붙입니다(기존 데이터는 그대로).
+function ensureColumns_(name) {
+  var have = headers_(name);
+  var missing = SCHEMA[name].filter(function (h) { return have.indexOf(h) < 0; });
+  if (!missing.length) return;
+  sheet_(name).getRange(1, have.length + 1, 1, missing.length).setValues([missing]);
+  delete _memo[name];
 }
 
 /* ---------------- 동시성 ---------------- */

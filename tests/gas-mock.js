@@ -27,6 +27,7 @@ function createSheetMock(name) {
         setFontWeight() { return this; }
       };
     },
+    deleteRow(r) { data.splice(r - 1, 1); },
     setFrozenRows() {}
   };
   return sh;
@@ -62,6 +63,7 @@ function createContext({ clientId = 'test-client', superAdmins = 'admin@example.
       computeDigest: (alg, s) => [...crypto.createHash('sha256').update(s, 'utf8').digest()],
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64url'),
       base64Decode: (s) => { if (!/^[A-Za-z0-9+/=]*$/.test(s)) throw new Error('bad'); return [...Buffer.from(s, 'base64')]; },
+      base64Encode: (bytes) => Buffer.from(bytes).toString('base64'),
       newBlob: (bytes, mime, name) => ({ bytes, mime, name }),
       formatDate: (d, tz, fmt) => new Intl.DateTimeFormat('sv-SE', { timeZone: tz }).format(d),
       DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }
@@ -74,10 +76,10 @@ function createContext({ clientId = 'test-client', superAdmins = 'admin@example.
       }
     },
     DriveApp: {
-      Access: { ANYONE_WITH_LINK: 'link' }, Permission: { VIEW: 'view' },
+      Access: { ANYONE_WITH_LINK: 'link', PRIVATE: 'private' }, Permission: { VIEW: 'view', EDIT: 'edit' },
       createFolder: (n) => ({ getId: () => 'folder-' + n }),
-      getFolderById: (id) => ({ createFile: (blob) => { const f = { id: 'drv-' + files.length, blob, sharing: null, getId() { return this.id; }, setSharing(a) { this.sharing = a; }, setTrashed() {} }; files.push(f); return f; } }),
-      getFileById: () => ({ makeCopy: (n) => ({ getName: () => n, getId: () => 'copy' }) })
+      getFolderById: (id) => ({ createFile: (blob) => { const f = { id: 'drv-' + files.length, blob, sharing: null, getId() { return this.id; }, setSharing(a) { this.sharing = a; }, setTrashed() {}, getBlob() { return { getBytes: () => this.blob.bytes }; } }; files.push(f); return f; } }),
+      getFileById: (id) => files.find((f) => f.id === id) || ({ makeCopy: (n) => ({ getName: () => n, getId: () => 'copy' }) })
     },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (s) => ({ body: s, setMimeType() { return this; } }) }
   };

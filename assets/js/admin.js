@@ -45,7 +45,7 @@
       });
     });
     if (CFG.GOOGLE_CLIENT_ID) {
-      loadGsi().then(function () {
+      MT.loadGsi().then(function () {
         google.accounts.id.initialize({ client_id: CFG.GOOGLE_CLIENT_ID, callback: onCredential, auto_select: false, ux_mode: 'popup' });
         google.accounts.id.renderButton(document.getElementById('gsi-btn'), { theme: 'outline', size: 'large', text: 'signin_with', locale: 'ko', shape: 'pill' });
       }).catch(function () {
@@ -63,16 +63,6 @@
     Promise.all([MT.api.post('me', {}, t), preload(t)]).then(function (r) {
       bar.done(function () { me = r[0]; renderShell(r[1]); });
     }, function () { idToken = ''; saveSession(''); renderLogin(); });
-  }
-  var gsiPromise;
-  function loadGsi() {
-    if (window.google && google.accounts && google.accounts.id) return Promise.resolve();
-    if (gsiPromise) return gsiPromise;
-    gsiPromise = new Promise(function (res, rej) {
-      var s = document.createElement('script'); s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
-      s.onload = res; s.onerror = function () { gsiPromise = null; rej(); }; document.head.appendChild(s);
-    });
-    return gsiPromise;
   }
   function onCredential(resp) {
     idToken = resp.credential;
@@ -176,7 +166,7 @@
           if (x.status === 'submitted' || x.status === 'review') acts += '<button type="button" class="btn btn-ghost btn-sm" data-act="rejected" data-id="' + U.esc(x.id) + '">반려</button>';
           if (x.status === 'published') acts += '<button type="button" class="btn btn-ghost btn-sm" data-act="archived" data-id="' + U.esc(x.id) + '">보관</button>';
           acts += '<button type="button" class="btn btn-danger btn-sm" data-act="delete" data-id="' + U.esc(x.id) + '">삭제</button>';
-          return '<tr><td>' + U.esc(x.title) + (x.visibility === 'private' ? ' <span class="badge">비공개</span>' : '') + '</td><td>' + U.esc(U.catName(x.categoryId)) + '</td><td><span class="badge status-' + U.esc(x.status) + '">' + U.esc(TX.STATUSES[x.status] || x.status) + '</span></td><td>' + U.date(x.updatedAt) + '</td><td><div class="row-actions">' + acts + '</div></td></tr>';
+          return '<tr><td>' + U.esc(x.title) + (x.visibility === 'private' ? ' <span class="badge">비공개</span>' : x.visibility === 'members' ? ' <span class="badge lock">🔒 회원 전용</span>' : '') + '</td><td>' + U.esc(U.catName(x.categoryId)) + '</td><td><span class="badge status-' + U.esc(x.status) + '">' + U.esc(TX.STATUSES[x.status] || x.status) + '</span></td><td>' + U.date(x.updatedAt) + '</td><td><div class="row-actions">' + acts + '</div></td></tr>';
         }).join('') + '</tbody></table></div>';
       el.querySelectorAll('[data-act]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -238,7 +228,7 @@
       '<div class="field"><label for="pf-level">학교급</label><select class="select" id="pf-level" name="schoolLevel">' + opts(TX.SCHOOL_LEVELS, p.schoolLevel, '선택 안 함') + '</select></div>' +
       '<div class="field"><label for="pf-sub">교과</label><select class="select" id="pf-sub" name="subject">' + opts(TX.SUBJECTS, p.subject, '선택 안 함') + '</select></div>' +
       '<div class="field"><label for="pf-tags">태그 (쉼표로 구분)</label><input class="input" id="pf-tags" name="tags" value="' + U.esc((p.tags || []).join(', ')) + '"></div>' +
-      '<div class="field"><label for="pf-vis">공개 여부</label><select class="select" id="pf-vis" name="visibility">' + opts([['public', '공개'], ['private', '비공개']], p.visibility) + '</select></div>' +
+      '<div class="field"><label for="pf-vis">공개 범위</label><select class="select" id="pf-vis" name="visibility">' + opts([['public', '전체 공개'], ['members', '회원 전용'], ['private', '비공개']], p.visibility) + '</select><span class="field-hint">회원 전용: 비회원에게는 제목과 요약만 보입니다.</span></div>' +
       '<div class="field" style="justify-content:flex-end"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" name="featured"' + (p.featured ? ' checked' : '') + '> 이달의 추천 콘텐츠</label></div>' +
       '<fieldset class="full" style="border:1px solid var(--hairline);border-radius:16px;padding:14px"><legend style="padding:0 6px;font-weight:600">자료 정보(아카이브)</legend><div class="form-grid">' +
       '<div class="field"><label for="pf-org">발행기관</label><input class="input" id="pf-org" name="sourceOrg" maxlength="200" value="' + U.esc(r.sourceOrg) + '"></div>' +
@@ -252,7 +242,7 @@
       '</div></fieldset>' +
       '<div class="field full"><span class="label">첨부 파일</span><ul class="attach-list" data-attach></ul>' +
       '<label class="btn btn-ghost btn-sm" style="align-self:flex-start;margin-top:6px"><input type="file" data-file class="sr-only" accept=".pdf,.hwp,.hwpx,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.zip">파일 올리기 (10MB 이하)</label>' +
-      '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-file-private> 비공개 파일로 올리기</label>' +
+      '<label style="display:flex;gap:8px;align-items:center;font-size:14px"><input type="checkbox" data-file-private> 관리자만 보는 파일로 올리기</label>' +
       '<span class="field-hint">학생·교사 얼굴이나 이름이 담긴 파일은 공개 동의를 확인했거나 비식별 처리한 경우에만 공개로 올려 주세요.</span></div>' +
       '<p class="field-error full" data-err role="alert"></p></div>';
 
@@ -271,7 +261,7 @@
       var reader = new FileReader();
       reader.onload = function () {
         MT.toast('파일을 올리는 중입니다…', { type: 'info' });
-        call('uploadFile', { name: file.name, mimeType: file.type || 'application/octet-stream', base64: String(reader.result).split(',')[1], visibility: priv ? 'private' : 'public' })
+        call('uploadFile', { name: file.name, mimeType: file.type || 'application/octet-stream', base64: String(reader.result).split(',')[1], visibility: priv ? 'private' : form.elements.visibility.value === 'public' ? 'public' : 'members' })
           .then(function (f) { attachments.push(f); drawAttach(); MT.toast('파일을 올렸습니다'); })
           .catch(function (err) { MT.toast(err.message, { type: 'error' }); });
       };
@@ -408,22 +398,36 @@
   /* ---------- 회원 (총괄 관리자) ---------- */
   function users(p) {
     call('manageUsers', { op: 'list' }).then(function (r) {
+      var wait = r.items.filter(function (u) { return u.status === 'pending'; }), rest = r.items.filter(function (u) { return u.status !== 'pending'; });
+      function info(u) { return U.esc([u.position, u.school, u.region, u.schoolLevel, u.subject].filter(Boolean).join(' · ') || '-'); }
       p.innerHTML = '<h2 class="section-title" style="margin-bottom:12px">회원 관리</h2>' +
-        '<p class="section-desc" style="margin-bottom:12px">이메일 도메인만으로 수석교사 자격을 부여하지 않습니다. 확인 절차를 거친 뒤 승인해 주세요.</p>' +
-        (r.items.length ? '<div class="table-wrap"><table class="table"><thead><tr><th scope="col">이름</th><th scope="col">이메일</th><th scope="col">역할</th><th scope="col">상태</th><th scope="col">가입일</th></tr></thead><tbody>' +
-          r.items.map(function (u) {
-            var self = u.id === me.id;
-            return '<tr><td>' + U.esc(u.displayName) + '</td><td>' + U.esc(u.email) + '</td>' +
-              '<td><label class="sr-only" for="role-' + U.esc(u.id) + '">' + U.esc(u.email) + ' 역할</label><select class="select" id="role-' + U.esc(u.id) + '" data-role="' + U.esc(u.id) + '"' + (self ? ' disabled' : '') + '>' + opts(Object.keys(ROLE_LABEL).map(function (k) { return [k, ROLE_LABEL[k]]; }), u.role) + '</select></td>' +
-              '<td><label class="sr-only" for="st-' + U.esc(u.id) + '">' + U.esc(u.email) + ' 상태</label><select class="select" id="st-' + U.esc(u.id) + '" data-status="' + U.esc(u.id) + '"' + (self ? ' disabled' : '') + '>' + opts(Object.keys(USER_STATUS).map(function (k) { return [k, USER_STATUS[k]]; }), u.status) + '</select></td>' +
-              '<td>' + U.date(u.createdAt) + '</td></tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="state-box"><strong>회원이 없습니다</strong></div>');
+        '<h3 class="member-h">승인 대기 <strong>' + wait.length + '</strong>명</h3>' +
+        (wait.length ? '<ul class="apply-list">' + wait.map(function (u) {
+          return '<li><div><strong>' + U.esc(u.displayName) + '</strong><span>' + info(u) + '</span><span>' + U.esc(u.email) + ' · ' + U.date(u.createdAt) + ' 신청</span></div><div class="row-actions"><button type="button" class="btn btn-primary btn-sm" data-ok="' + U.esc(u.id) + '">승인</button><button type="button" class="btn btn-ghost btn-sm" data-rm="' + U.esc(u.id) + '">거절</button></div></li>';
+        }).join('') + '</ul><p class="field-hint">이메일 주소만으로는 수석교사 여부를 알 수 없습니다. 소속을 확인한 뒤 승인해 주세요. 거절하면 신청 정보가 삭제됩니다.</p>' : '<p class="section-desc">기다리는 신청이 없습니다.</p>') +
+        '<h3 class="member-h">회원 <strong>' + rest.length + '</strong>명</h3>' +
+        (rest.length ? '<div class="table-wrap"><table class="table"><thead><tr><th scope="col">이름</th><th scope="col">소속</th><th scope="col">역할</th><th scope="col">상태</th><th scope="col">작업</th></tr></thead><tbody>' + rest.map(function (u) {
+          var self = u.id === me.id, id = U.esc(u.id), dis = self ? ' disabled' : '';
+          return '<tr><td>' + U.esc(u.displayName) + '<br><span class="field-hint">' + U.esc(u.email) + '</span></td><td>' + info(u) + '</td>' +
+            '<td><select class="select" aria-label="' + U.esc(u.displayName) + ' 역할" data-role="' + id + '"' + dis + '>' + opts(Object.keys(ROLE_LABEL).map(function (k) { return [k, ROLE_LABEL[k]]; }), u.role) + '</select></td>' +
+            '<td><select class="select" aria-label="' + U.esc(u.displayName) + ' 상태" data-status="' + id + '"' + dis + '>' + opts(Object.keys(USER_STATUS).map(function (k) { return [k, USER_STATUS[k]]; }), u.status) + '</select></td>' +
+            '<td>' + (self || u.role === 'super_admin' ? '' : '<button type="button" class="btn btn-danger btn-sm" data-rm="' + id + '">삭제</button>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="section-desc">승인된 회원이 없습니다.</p>');
+      function send(op, id, value, done) {
+        return call('manageUsers', { op: op, id: id, value: value }).then(function () { MT.toast(done); users(p); }).catch(function (e) { MT.toast(e.message, { type: 'error' }); users(p); });
+      }
+      p.querySelectorAll('[data-ok]').forEach(function (b) { b.addEventListener('click', function () { b.disabled = true; send('setStatus', b.getAttribute('data-ok'), 'active', '승인했습니다'); }); });
+      p.querySelectorAll('[data-rm]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var id = b.getAttribute('data-rm'), u = r.items.filter(function (x) { return x.id === id; })[0], w = u.status === 'pending';
+          MT.confirm(w ? '가입 거절' : '회원 삭제', u.displayName + ' 님의 ' + (w ? '신청' : '회원') + ' 정보를 삭제할까요? 되돌릴 수 없습니다.', w ? '거절' : '삭제', true).then(function (ok) { if (ok) send('remove', id, '', w ? '거절했습니다' : '삭제했습니다'); });
+        });
+      });
       p.querySelectorAll('[data-role],[data-status]').forEach(function (s) {
         s.addEventListener('change', function () {
-          var isRole = s.hasAttribute('data-role'), id = s.getAttribute(isRole ? 'data-role' : 'data-status');
+          var isRole = s.hasAttribute('data-role');
           s.disabled = true;
-          call('manageUsers', { op: isRole ? 'setRole' : 'setStatus', id: id, value: s.value }).then(function () { s.disabled = false; MT.toast('변경했습니다'); })
-            .catch(function (e) { MT.toast(e.message, { type: 'error' }); users(p); });
+          send(isRole ? 'setRole' : 'setStatus', s.getAttribute(isRole ? 'data-role' : 'data-status'), s.value, '변경했습니다');
         });
       });
     }).catch(function (e) { fail(p, e, function () { users(p); }); });

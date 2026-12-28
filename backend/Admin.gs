@@ -10,6 +10,10 @@ function publicSettings_() {
   rows_('Settings').forEach(function (r) { if (PUBLIC_SETTING_KEYS.indexOf(r.key) >= 0) out[r.key] = r.value; });
   PUBLIC_SETTING_KEYS.forEach(function (k) { if (out[k] === undefined) out[k] = ''; });
   if (!out.appName) out.appName = '대한민국 수석교사';
+  out.googleClientId = prop_('GOOGLE_CLIENT_ID') || ''; // 공개값: 회원 로그인 버튼에 사용
+  // 자료가 있는 분류만 메뉴와 탭에 보이도록 건수를 함께 알려 줍니다.
+  out.counts = {};
+  rows_('Posts').forEach(function (p) { if (isListed_(p)) out.counts[p.categoryId] = (out.counts[p.categoryId] || 0) + 1; });
   return out;
 }
 function updateSettings_(d, user) {
@@ -54,11 +58,17 @@ function manageUsers_(d, user) {
   var op = String(d.op || 'list');
   if (op === 'list') {
     return { items: rows_('Users').slice().sort(function (a, b) { return String(b.createdAt).localeCompare(String(a.createdAt)); })
-      .map(function (u) { return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, status: u.status, createdAt: u.createdAt }; }) };
+      .map(memberOut_) };
   }
-  if (op !== 'setRole' && op !== 'setStatus') throw err_('BAD_REQUEST', '지원하지 않는 작업입니다.');
+  if (op !== 'setRole' && op !== 'setStatus' && op !== 'remove') throw err_('BAD_REQUEST', '지원하지 않는 작업입니다.');
   var id = String(d.id || '');
   if (id === user.id) throw err_('FORBIDDEN', '자기 자신의 역할이나 상태는 바꿀 수 없습니다.');
+  if (op === 'remove') {
+    var gone = findBy_('Users', 'id', id);
+    if (!gone) throw err_('NOT_FOUND', '회원을 찾을 수 없습니다.');
+    if (gone.role === 'super_admin') throw err_('FORBIDDEN', '총괄 관리자는 삭제할 수 없습니다. 역할을 먼저 바꿔 주세요.');
+    return deleteMember_(gone, user, 'user.remove');
+  }
   var value = op === 'setRole' ? oneOf_(d.value, ROLES, '역할') : oneOf_(d.value, USER_STATUSES, '상태');
   return withLock_(function () {
     var target = findBy_('Users', 'id', id);

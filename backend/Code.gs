@@ -16,7 +16,7 @@
  */
 
 var APP = {
-  VERSION: '1.0.0',
+  VERSION: '1.1.0',
   PAGE_DEFAULT: 12,
   PAGE_MAX: 30,
   PUBLIC_CACHE_SEC: 120,
@@ -45,7 +45,12 @@ var PUBLIC_ACTIONS = {
 
 /* ---------------- 인증이 필요한 요청 ---------------- */
 var PRIVATE_ACTIONS = {
-  me: function (p, u) { return publicUser_(u); },
+  me: function (p, u) { return u.id === PASSWORD_ADMIN.id ? publicUser_(u) : memberOut_(u); },
+  // 회원
+  updateMe: function (p, u) { return updateMe_(p, u); },
+  withdraw: function (p, u) { return withdraw_(u); },
+  memberGetPost: function (p, u) { requireRole_(u, 'member'); return getMemberPost_(p.id); },
+  memberGetFile: function (p, u) { requireRole_(u, 'member'); return getMemberFile_(p); },
   // 콘텐츠
   submitPost: function (p, u) { return savePost_(p, u, true); },
   updatePost: function (p, u) { return savePost_(p, u, false); },
@@ -71,8 +76,10 @@ var PRIVATE_ACTIONS = {
   updateProfile: function (p, u) { requireRole_(u, 'member'); return updateProfile_(p, u); },
   submitConsultation: function (p, u) { requireRole_(u, 'member'); return submitConsultation_(p, u); }
 };
+// 로그인 전에 부를 수 있는 POST 요청(각 함수가 비밀번호나 Google 토큰을 직접 확인)
+var OPEN_ACTIONS = { adminLogin: 1, logout: 1, memberLogin: 1, register: 1 };
 // 조회만 하는 비공개 요청(중복 요청 식별 대상에서 제외)
-var READ_ONLY = { me: 1, adminListPosts: 1, adminGetPost: 1, adminListEvents: 1, adminListStatistics: 1, adminDashboard: 1, getAdminSettings: 1, listAuditLogs: 1 };
+var READ_ONLY = { me: 1, memberGetPost: 1, memberGetFile: 1, adminListPosts: 1, adminGetPost: 1, adminListEvents: 1, adminListStatistics: 1, adminDashboard: 1, getAdminSettings: 1, listAuditLogs: 1 };
 
 function doGet(e) {
   return respond_(function () {
@@ -91,10 +98,12 @@ function doPost(e) {
     catch (x) { throw err_('BAD_REQUEST', '요청 형식이 올바르지 않습니다.'); }
     var action = String(body.action || '');
     var h = PRIVATE_ACTIONS[action];
-    if (!h && action !== 'adminLogin' && action !== 'logout') throw err_('BAD_REQUEST', '지원하지 않는 요청입니다.');
+    if (!h && !OPEN_ACTIONS[action]) throw err_('BAD_REQUEST', '지원하지 않는 요청입니다.');
     if (body.payload && typeof body.payload !== 'object') throw err_('BAD_REQUEST', '요청 형식이 올바르지 않습니다.');
     if (action === 'adminLogin') return passwordLogin_(body.payload || {});
     if (action === 'logout') return passwordLogout_(body.idToken);
+    if (action === 'memberLogin') return memberLogin_(body.idToken);
+    if (action === 'register') return register_(body.idToken, body.payload || {});
     var user = authenticate_(body.idToken);
     if (READ_ONLY[action]) return h(body.payload || {}, user);
     return idempotent_(user, body.requestId, action, function () {

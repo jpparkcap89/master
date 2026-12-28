@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const TX = require('../assets/js/taxonomy.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.masterteacher.kr';
-const VERSION = '20261228c';
+const VERSION = '20261228d';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -28,21 +28,12 @@ const ICON = {
 
 // ---------------- 공통 레이아웃 ----------------
 function header(b, active) {
+  // 하위 메뉴 없이 큰 메뉴만 둡니다. optional 메뉴는 자료가 올라오면 app.js 가 보여 줍니다.
+  const opt = (s) => (s.optional && active !== s.key ? ` data-optional="${s.key}" hidden` : '');
   const gnb = TX.SECTIONS.map((s) => `
-        <li class="gnb-item">
-          <a class="gnb-link" href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}>${esc(s.title)}</a>
-          <ul class="gnb-sub">
-${s.cats.map((c) => `            <li><a href="${b}pages/${s.page}?category=${c.id}#archive">${esc(c.name)}</a></li>`).join('\n')}
-          </ul>
-        </li>`).join('');
+        <li class="gnb-item"${opt(s)}><a class="gnb-link" href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}>${esc(s.title)}</a></li>`).join('');
   const mobile = TX.SECTIONS.map((s) => `
-        <li class="m-group">
-          <div class="m-row"><a href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.emoji}</span> ${esc(s.title)}</a>
-          <button type="button" class="m-expand" aria-expanded="false" aria-controls="m-${s.key}" aria-label="${esc(s.title)} 하위 메뉴">${ICON.chev}</button></div>
-          <ul class="m-sub" id="m-${s.key}" hidden>
-${s.cats.map((c) => `            <li><a href="${b}pages/${s.page}?category=${c.id}#archive">${esc(c.name)}</a></li>`).join('\n')}
-          </ul>
-        </li>`).join('');
+        <li class="m-group"${opt(s)}><div class="m-row"><a href="${b}pages/${s.page}"${active === s.key ? ' aria-current="page"' : ''}><span aria-hidden="true">${s.emoji}</span> ${esc(s.title)}</a></div></li>`).join('');
   return `<a class="skip-link" href="#main">본문 바로가기</a>
 <header class="site-header">
   <div class="container header-inner">
@@ -56,7 +47,7 @@ ${s.cats.map((c) => `            <li><a href="${b}pages/${s.page}?category=${c.i
     </nav>
     <div class="header-tools">
       <button type="button" class="icon-btn search-toggle" aria-expanded="false" aria-controls="header-search" aria-label="통합 검색 열기">${ICON.search}</button>
-      <a class="btn btn-ghost btn-sm btn-login" href="${b}pages/admin.html">${ICON.user.replace('<svg', '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}<span class="label">로그인</span><span class="sr-only">(관리자)</span></a>
+      <a class="btn btn-ghost btn-sm btn-login" href="${b}pages/member.html">${ICON.user.replace('<svg', '<svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"')}<span class="label" data-account>로그인</span></a>
       <button type="button" class="icon-btn menu-toggle" aria-expanded="false" aria-controls="mobile-nav" aria-label="메뉴 열기">${ICON.menu}</button>
     </div>
   </div>
@@ -92,7 +83,7 @@ function footer(b) {
           <li><a href="${b}pages/about.html">수석교사 소개</a></li>
           <li><a href="${b}pages/lessons.html">수업 나눔</a></li>
           <li><a href="${b}pages/become.html">수석교사 되기</a></li>
-          <li><a href="${b}pages/community.html?category=community.notice#archive">공지사항</a></li>
+          <li><a href="${b}pages/join.html">회원가입</a></li>
         </ul>
       </div>
       <div>
@@ -178,8 +169,7 @@ function archive(s) {
   const opt = (label) => `<option value="">${label}</option>`;
   return `<section class="section" id="archive" aria-labelledby="archive-h">
   <div class="container">
-    <div class="section-head"><div><span class="eyebrow">ARCHIVE</span><h2 id="archive-h" class="section-title">📂 ${esc(s.title)} 자료실</h2>
-    <p class="section-desc">분류를 고르거나 검색어·지역·학교급·교과·연도로 좁혀 보세요. 필터를 바꾸면 주소가 함께 바뀌어 그대로 공유할 수 있습니다.</p></div></div>
+    <div class="section-head"><div><span class="eyebrow">ARCHIVE</span><h2 id="archive-h" class="section-title">📂 ${esc(s.title)} 자료실</h2></div></div>
     <div data-sample-notice hidden style="margin-bottom:14px"></div>
     <div id="cat-tabs" class="cat-tabs" role="tablist" aria-label="${esc(s.title)} 분류"></div>
     <form id="filter-form" class="filter-bar" role="search" aria-label="${esc(s.title)} 자료 검색">
@@ -262,25 +252,22 @@ const INTRO = {
     <dt>수석교사는 승진한 교사인가요?</dt><dd>수석교사는 교장·교감으로 가는 관리직 승진과 구별되는 경로입니다. 수업과 연구 전문성을 바탕으로 동료 교사를 지원하는 역할을 맡습니다.</dd>
     <dt>수석교사도 직접 수업을 하나요?</dt><dd>네. 법령은 수석교사가 학생을 교육한다고 정하고 있으며, 수업 시수는 시·도와 학교 여건에 따라 경감되어 운영되는 경우가 많습니다. 구체적인 기준은 시·도교육청 지침을 확인하세요.</dd>
     <dt>임기가 정해져 있나요?</dt><dd>관련 법령에 따라 일정 주기로 업적평가와 연수 실적 등을 바탕으로 재심사를 받습니다. 세부 절차는 「교육공무원법」과 시·도 운영 계획을 확인하세요.</dd>
-    <dt>우리 학교에도 수석교사가 있나요?</dt><dd>수석교사 배치는 시·도교육청의 선발 규모와 배치 기준에 따라 다릅니다. 전국 수석교사 메뉴의 시·도별 현황과 지역 협의회 안내를 참고하세요.</dd>
-    <dt>수석교사에게 수업 컨설팅을 받을 수 있나요?</dt><dd>학교·지역 단위로 수업 나눔과 컨설팅이 운영됩니다. 이 사이트의 온라인 컨설팅 신청은 회원 기능과 함께 2단계에서 열 예정입니다.</dd>
+    <dt>우리 학교에도 수석교사가 있나요?</dt><dd>수석교사 배치는 시·도교육청의 선발 규모와 배치 기준에 따라 다릅니다. 소속 시·도교육청에 문의하면 확인할 수 있습니다.</dd>
+    <dt>수석교사에게 수업 컨설팅을 받을 수 있나요?</dt><dd>학교·지역 단위로 수업 나눔과 컨설팅이 운영됩니다.</dd>
   </dl></div>
   ${VERIFY_NOTE}
 </div></section>
-<section class="section" aria-labelledby="h-status"><div class="container">
+<section class="section" aria-labelledby="h-status" data-when hidden><div class="container">
   <span class="eyebrow">STATUS</span><h2 id="h-status" class="section-title" style="margin-bottom:16px">📊 연도별 현황</h2>
   <div id="stats-root"></div>
 </div></section>`,
 
-  teachers: (b) => `<section class="section" aria-labelledby="h-regions"><div class="container">
-  <span class="eyebrow">REGIONS</span><h2 id="h-regions" class="section-title">🗺️ 17개 시·도별 현황</h2>
-  <p class="section-desc" style="margin-bottom:18px">시·도교육청이 공개한 자료를 확인한 지역부터 인원과 기준일을 표시합니다. 확인되지 않은 숫자는 표시하지 않습니다.</p>
-  <ul class="region-grid">
-${TX.REGIONS.filter((r) => r !== '전국').map((r) => `    <li><strong>${r}</strong><span>현황 확인 중</span><br><a href="${b}pages/teachers.html?region=${encodeURIComponent(r)}#archive">${r} 자료 보기</a></li>`).join('\n')}
-  </ul>
+  teachers: () => `<section class="section" aria-labelledby="h-regions" data-when hidden><div class="container">
+  <h2 id="h-regions" class="section-title" style="margin-bottom:16px">🗺️ 시·도별 현황</h2>
+  <div id="stats-root"></div>
 </div></section>
-<section class="section" aria-labelledby="h-profiles"><div class="container">
-  <span class="eyebrow">PROFILES</span><h2 id="h-profiles" class="section-title" style="margin-bottom:16px">🙋 수석교사 프로필</h2>
+<section class="section" aria-labelledby="h-profiles" data-when hidden><div class="container">
+  <h2 id="h-profiles" class="section-title" style="margin-bottom:16px">🙋 수석교사 프로필</h2>
   <div id="profiles-root"></div>
 </div></section>`,
 
@@ -300,7 +287,6 @@ ${TX.REGIONS.filter((r) => r !== '전국').map((r) => `    <li><strong>${r}</str
     <li><strong>수업 보기</strong><p>공개 수업이나 영상으로 학생의 배움을 함께 봅니다.</p></li>
     <li><strong>성찰과 다음 걸음</strong><p>잘된 점과 다음 시도를 정리해 기록으로 남깁니다.</p></li>
   </ol>
-  <div class="notice-bar info" role="note" style="margin-top:18px"><span aria-hidden="true">🗓️</span><span>온라인 <strong>컨설팅 신청</strong>은 회원 승인 기능과 함께 2단계에서 엽니다. 상담 내용은 공개 목록에 올라가지 않고 담당자와 권한 있는 관리자만 볼 수 있도록 설계되어 있습니다.</span></div>
 </div></section>`,
 
   research: () => '',
@@ -309,7 +295,6 @@ ${TX.REGIONS.filter((r) => r !== '전국').map((r) => `    <li><strong>${r}</str
   <div class="info-grid">
     <div class="info-card tone-lavender"><h3>🔐 개인정보 먼저</h3><p>AI 도구에는 학생 이름·성적 등 개인정보를 입력하지 않습니다.</p></div>
     <div class="info-card tone-blue"><h3>✅ 결과는 교사가 검증</h3><p>AI가 만든 내용은 교사가 사실과 교육적 적절성을 확인한 뒤 사용합니다.</p></div>
-    <div class="info-card tone-mint"><h3>🧪 디지털 교육 LAB</h3><p>교사가 만든 웹앱·도구 등록은 2단계에서 심사 절차와 함께 엽니다.</p></div>
   </div>
 </div></section>`,
 
@@ -349,20 +334,9 @@ ${TX.REGIONS.filter((r) => r !== '전국').map((r) => `    <li><strong>${r}</str
   ${VERIFY_NOTE}
 </div></section>`,
 
-  community: () => `<section class="section" aria-labelledby="h-cal"><div class="container">
-  <div class="split-2">
-    <div>
-      <span class="eyebrow">CALENDAR</span><h2 id="h-cal" class="section-title" style="margin-bottom:16px">🗓️ 전국 행사·연수 일정</h2>
-      <ul class="event-list" id="events-list"></ul>
-    </div>
-    <div>
-      <span class="eyebrow">CONTACT</span><h2 class="section-title" style="margin-bottom:16px">📬 소통 창구</h2>
-      <div class="info-card">
-        <p>공지사항, 지역 소식, 공동 연구, 정책 제안 자료를 아래 자료실에서 볼 수 있습니다.</p>
-        <p style="margin-top:8px">공개 댓글은 1단계에서 운영하지 않습니다. 의견은 문의처로 보내 주세요: <span data-contact>문의처 확정 전</span></p>
-      </div>
-    </div>
-  </div>
+  community: () => `<section class="section" aria-labelledby="h-cal" data-when hidden><div class="container">
+  <h2 id="h-cal" class="section-title" style="margin-bottom:16px">🗓️ 행사·연수 일정</h2>
+  <ul class="event-list" id="events-list"></ul>
 </div></section>`
 };
 
@@ -381,8 +355,8 @@ pages.push({
       <h1><span class="mte-ln"><span>교사 곁에</span></span><br><span class="mte-ln"><span class="grad-text">수석교사가 있습니다.</span></span></h1>
       <p class="hero-lead">수석교사 제도를 바르게 알리고, 전국 수석교사의 <strong>수업과 연구, 동료 교사 지원 경험</strong>을 모아 모든 교사가 함께 성장하도록 돕는 열린 교육 플랫폼입니다.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="pages/lessons.html">📚 수업 자료 둘러보기</a>
-        <a class="btn btn-secondary" href="pages/teachers.html">🤝 수석교사 만나기</a>
+        <a class="btn btn-primary" href="pages/about.html">🏫 수석교사 알아보기</a>
+        <a class="btn btn-secondary" href="pages/lessons.html">📚 수업 자료 둘러보기</a>
       </div>
     </div>
     <div class="glass hero-card" aria-label="핵심 가치">
@@ -399,49 +373,32 @@ pages.push({
 <section class="section-tight" aria-labelledby="h-quick"><div class="container">
   <h2 id="h-quick" class="sr-only">주요 서비스 바로가기</h2>
   <div class="quick-grid">
-    <a class="quick-card tone-mint" href="pages/teachers.html"><span class="ico" aria-hidden="true">🔎</span><strong>수석교사 찾기</strong><span class="desc">지역·학교급·교과로 찾기</span></a>
+    <a class="quick-card tone-mint" href="pages/about.html"><span class="ico" aria-hidden="true">🏫</span><strong>수석교사 제도</strong><span class="desc">하는 일과 관련 법령</span></a>
     <a class="quick-card tone-peach" href="pages/lessons.html"><span class="ico" aria-hidden="true">📚</span><strong>수업 자료</strong><span class="desc">지도안·활동지·수업 사례</span></a>
-    <a class="quick-card tone-lavender" href="pages/growth.html?category=growth.consulting#archive"><span class="ico" aria-hidden="true">🤝</span><strong>수업 컨설팅</strong><span class="desc">수업 고민을 함께 풀기</span></a>
-    <a class="quick-card tone-blue" href="pages/research.html"><span class="ico" aria-hidden="true">🔬</span><strong>교육 연구</strong><span class="desc">보고서·논문·브리핑</span></a>
-    <a class="quick-card tone-mint" href="pages/future.html?category=future.lab#archive"><span class="ico" aria-hidden="true">🤖</span><strong>디지털 LAB</strong><span class="desc">AI·디지털 수업 도구</span></a>
-    <a class="quick-card tone-peach" href="pages/become.html"><span class="ico" aria-hidden="true">🧭</span><strong>수석교사의 길</strong><span class="desc">자격·선발·연수 안내</span></a>
+    <a class="quick-card tone-lavender" href="pages/growth.html"><span class="ico" aria-hidden="true">🤝</span><strong>수업 컨설팅</strong><span class="desc">수업 고민을 함께 풀기</span></a>
+    <a class="quick-card tone-blue" href="pages/become.html"><span class="ico" aria-hidden="true">🧭</span><strong>수석교사 되기</strong><span class="desc">자격·선발·연수 안내</span></a>
   </div>
 </div></section>
 
-<section class="section" aria-labelledby="h-news"><div class="container">
-  <div data-sample-notice hidden style="margin-bottom:18px"></div>
-  <div class="split-2">
-    <div class="panel"><div class="panel-head"><h2 id="h-news">📰 전국 수석교사 소식</h2><a class="more-link" href="pages/community.html">더 보기</a></div><ul class="mini-list" id="home-news"></ul></div>
-    <div class="panel"><div class="panel-head"><h2>🔬 최신 연구 브리핑</h2><a class="more-link" href="pages/research.html?category=research.briefing#archive">더 보기</a></div><ul class="mini-list" id="home-briefing"></ul></div>
-  </div>
-</div></section>
+<div class="container" data-sample-notice hidden></div>
 
-<section class="section" aria-labelledby="h-lessons"><div class="container">
-  <div class="section-head"><div><span class="eyebrow">TEACHING</span><h2 id="h-lessons" class="section-title">📚 최신 수업 자료</h2></div><a class="more-link" href="pages/lessons.html">수업 나눔 전체 보기</a></div>
+<section class="section" aria-labelledby="h-lessons" data-when hidden><div class="container">
+  <div class="section-head"><h2 id="h-lessons" class="section-title">📚 최신 수업 자료</h2><a class="more-link" href="pages/lessons.html">전체 보기</a></div>
   <div class="card-grid" id="home-lessons"></div>
 </div></section>
 
-<section class="section" aria-labelledby="h-featured"><div class="container">
-  <div class="section-head"><div><span class="eyebrow">PICK</span><h2 id="h-featured" class="section-title">⭐ 이달의 추천 콘텐츠</h2></div></div>
-  <div class="card-grid" id="home-featured"></div>
-</div></section>
-
-<section class="section" aria-labelledby="h-events"><div class="container">
-  <div class="split-2">
-    <div><div class="section-head"><div><span class="eyebrow">CALENDAR</span><h2 id="h-events" class="section-title">🗓️ 전국 교육 연수 일정</h2></div><a class="more-link" href="pages/community.html?category=community.calendar#archive">전체 일정</a></div>
-      <ul class="event-list" id="home-events"></ul></div>
-    <div><div class="section-head"><div><span class="eyebrow">STATUS</span><h2 class="section-title">📊 전국 현황</h2></div><a class="more-link" href="pages/about.html#h-status">자세히</a></div>
-      <div id="home-stats"></div></div>
-  </div>
-</div></section>
+<section class="section" aria-label="소식과 일정" data-group hidden><div class="container"><div class="split-2">
+  <div class="panel" data-when hidden><div class="panel-head"><h2>📰 소식</h2><a class="more-link" href="pages/community.html">더 보기</a></div><ul class="mini-list" id="home-news"></ul></div>
+  <div class="panel" data-when hidden><div class="panel-head"><h2>🔬 연구 브리핑</h2><a class="more-link" href="pages/research.html">더 보기</a></div><ul class="mini-list" id="home-briefing"></ul></div>
+  <div class="panel" data-when hidden><div class="panel-head"><h2>🗓️ 다가오는 일정</h2><a class="more-link" href="pages/community.html">더 보기</a></div><ul class="event-list" id="home-events"></ul></div>
+</div></div></section>
 
 <section class="section" aria-labelledby="h-join"><div class="container">
   <div class="cta-band">
     <div><span class="eyebrow">JOIN</span><h2 id="h-join">🌱 함께 성장하는 교사 공동체</h2>
-    <p>수업 고민이 있는 선생님, 사례를 나누고 싶은 수석교사, 수석교사의 길을 준비하는 선생님 모두를 환영합니다. 자료 제출과 컨설팅 신청은 회원 승인 기능과 함께 차례로 열립니다.</p></div>
+    <p>회원이 되면 회원 전용 수업 자료를 볼 수 있습니다. Google 계정으로 간단히 신청하세요.</p></div>
     <div class="cta-actions">
-      <a class="btn btn-primary" href="pages/growth.html">교사 성장 지원 보기</a>
-      <a class="btn btn-secondary" href="pages/become.html">수석교사 되기</a>
+      <a class="btn btn-primary" href="pages/join.html">회원가입</a>
     </div>
   </div>
 </div></section>`
@@ -495,6 +452,21 @@ pages.push({
 <section class="section-tight"><div class="container" id="admin-root" aria-live="polite"></div></section>`
 });
 
+// 회원
+pages.push({
+  file: 'pages/member.html', b: '../', title: '로그인', bodyAttrs: 'data-page="member" data-mode="login"',
+  desc: '대한민국 수석교사 회원 로그인', scripts: ['assets/js/member.js'],
+  main: `<section class="member-page"><div class="container"><h1 class="sr-only">회원 로그인과 내 정보</h1><div id="member-root"></div></div></section>`
+});
+pages.push({
+  file: 'pages/join.html', b: '../', title: '회원가입', bodyAttrs: 'data-page="member" data-mode="join"',
+  desc: 'Google 계정으로 대한민국 수석교사 회원가입을 신청합니다.', scripts: ['assets/js/member.js'],
+  main: `<section class="member-page"><div class="container">
+  <div data-join-steps><h1 class="page-title">회원가입</h1>
+  <ol class="join-steps"><li>Google 계정 확인</li><li>신청서 작성</li><li>관리자 승인</li></ol></div>
+  <div id="member-root"></div></div></section>`
+});
+
 // 정책
 pages.push({
   file: 'pages/privacy.html', b: '../', title: '개인정보처리방침', bodyAttrs: 'data-page="static"',
@@ -503,11 +475,11 @@ pages.push({
 <section class="section-tight"><div class="container"><div class="detail-main prose">
   <div class="notice-bar" role="note"><span aria-hidden="true">📝</span><span><strong>초안</strong>입니다. 운영 주체, 문의처, 보존 기간은 운영자가 확정한 뒤 공개 전에 반드시 바꿔야 합니다.</span></div>
   <h2>1. 수집하는 개인정보</h2>
-  <ul><li>회원(관리자 포함): Google 계정의 고유 식별자, 이메일 주소, 표시 이름</li><li>공개 프로필(동의한 경우에만): 지역, 학교급, 교과, 전문 분야, 소개, 사진</li><li>컨설팅 신청(2단계): 신청 내용과 연락에 필요한 정보</li></ul>
+  <ul><li>회원가입: Google 계정의 고유 식별자, 이메일 주소, 이름, 직위, 소속 학교(기관), 지역, 학교급, 교과(선택)</li><li>가입 신청서를 내기 전에는 저장하지 않습니다.</li><li>공개 프로필(동의한 경우에만): 지역, 학교급, 교과, 전문 분야, 소개, 사진</li><li>컨설팅 신청(2단계): 신청 내용과 연락에 필요한 정보</li></ul>
   <h2>2. 이용 목적</h2>
   <p>회원 확인과 권한 관리, 자료 제출·심사, 컨설팅 연결, 서비스 운영 기록(감사 로그) 관리에만 씁니다.</p>
   <h2>3. 보존 기간과 파기</h2>
-  <p>탈퇴하거나 목적을 달성하면 지체 없이 파기합니다. 법령상 보존이 필요한 경우 그 기간 동안만 보관합니다. 구체적인 보존 기간: <strong>운영자 확정 필요</strong>.</p>
+  <p>회원 정보는 탈퇴할 때까지 보관하며, <a href="member.html">내 정보</a>에서 탈퇴하면 바로 삭제합니다. 법령상 보존이 필요한 경우 그 기간 동안만 보관합니다. 구체적인 보존 기간: <strong>운영자 확정 필요</strong>.</p>
   <h2>4. 공개 범위</h2>
   <p>프로필은 본인이 공개에 동의한 항목만 공개합니다. 상담 내용은 공개하지 않으며 담당자와 권한 있는 관리자만 볼 수 있습니다.</p>
   <h2>5. 처리 위탁 및 저장 위치</h2>
@@ -525,7 +497,7 @@ pages.push({
   <h2>1. 사이트의 성격</h2>
   <p>이 사이트는 공식 대표기관의 승인 여부가 확인되기 전까지 <strong>독립적인 교육 정보 공유 플랫폼</strong>입니다. 제도·법령 안내는 요약이며, 효력 있는 내용은 법령 원문과 시·도교육청 공고를 따릅니다.</p>
   <h2>2. 이용</h2>
-  <p>공개 자료는 누구나 보고 내려받을 수 있습니다. 자료 등록과 관리는 승인된 회원과 관리자만 할 수 있습니다.</p>
+  <p>공개 자료는 누구나 보고 내려받을 수 있고, 회원 전용 자료는 승인된 회원만 볼 수 있습니다. 자료 등록과 관리는 승인된 회원과 관리자만 할 수 있습니다.</p>
   <h2 id="copyright">3. 저작권 정책</h2>
   <ul><li>게시 자료의 저작권은 작성자와 발행기관에 있으며, 자료마다 표시된 <strong>이용 조건</strong>을 따릅니다.</li><li>공식 기관 문서는 원문을 무단 복제하지 않고 원문 링크나 허락된 자료로 안내합니다.</li><li>저작권 침해가 의심되는 자료는 문의처로 알려 주시면 확인 후 비공개 처리합니다.</li></ul>
   <h2 id="oss">4. 오픈소스 고지</h2>
@@ -541,7 +513,7 @@ for (const p of pages) {
 }
 
 // sitemap.xml (공개 목록 페이지. 상세 자료는 API 연결 후 backend 의 sitemap 기능 또는 수동 추가)
-const urls = pages.filter((p) => !['pages/admin.html', '404.html', 'pages/post.html'].includes(p.file))
+const urls = pages.filter((p) => !['pages/admin.html', 'pages/member.html', '404.html', 'pages/post.html'].includes(p.file))
   .map((p) => `  <url><loc>${SITE}/${p.file === 'index.html' ? '' : p.file}</loc></url>`).join('\n');
 writeFileSync(join(ROOT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls}\n</urlset>\n`);
 // 404.html: GitHub Pages가 어떤 경로에서든 보여 주므로 외부 파일에 기대지 않는 독립 페이지로 만듭니다.

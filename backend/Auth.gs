@@ -3,7 +3,9 @@
  * - Google ID 토큰을 Google tokeninfo 엔드포인트로 검증합니다(서명·만료는 Google이 확인).
  *   여기서 대상(aud)=GOOGLE_CLIENT_ID, 발급자(iss), 만료(exp), 이메일 검증 여부를 다시 확인합니다.
  * - 이메일 도메인만으로 수석교사 자격이나 관리 권한을 주지 않습니다.
- *   새 사용자는 member / pending 으로 등록되고 총괄 관리자가 승인합니다.
+ *   회원은 Google 계정으로 본인 확인 → 가입 신청서 제출(register) → member / pending → 총괄 관리자 승인 순서로 등록됩니다.
+ *   신청서를 내지 않은 계정의 정보는 시트에 저장하지 않습니다.
+ * - 회원 로그인(memberLogin)은 Google ID 토큰을 서버 세션(최대 6시간)으로 바꿔 줍니다. 승인·정지 여부는 요청마다 시트에서 다시 확인합니다.
  * - SUPER_ADMIN_EMAILS 에 있는 이메일(검증된 이메일만)은 총괄 관리자로 지정됩니다.
  * - 비밀번호 로그인: Settings 시트의 key=adminPassword 값과 같으면 총괄 관리자 세션을 발급합니다.
  *   세션 토큰은 서버 캐시에만 기록되며(최대 6시간), 비밀번호는 응답이나 공개 설정에 절대 포함되지 않습니다.
@@ -19,8 +21,9 @@ function authenticate_(idToken) {
   if (!idToken) throw err_('UNAUTHENTICATED', '로그인이 필요합니다.');
   if (idToken.length > 4096) throw err_('UNAUTHENTICATED', '로그인 정보가 올바르지 않습니다.');
   if (idToken.indexOf(SESSION_PREFIX) === 0) return sessionUser_(idToken);
-  var claims = verifyIdToken_(idToken);
-  return upsertUser_(claims);
+  var user = memberByClaims_(verifyIdToken_(idToken));
+  if (!user) throw err_('NOT_REGISTERED', '아직 회원이 아닙니다. 회원가입을 먼저 해 주세요.');
+  return user;
 }
 
 function verifyIdToken_(idToken) {
@@ -87,6 +90,11 @@ function sessionUser_(token) {
   var raw = CacheService.getScriptCache().get('sess:' + hash_(token));
   if (!raw) throw err_('UNAUTHENTICATED', '로그인이 만료되었습니다. 다시 로그인해 주세요.');
   var s = JSON.parse(raw);
+  if (s.uid) {
+    var u = findBy_('Users', 'id', s.uid);
+    if (!u) throw err_('UNAUTHENTICATED', '회원 정보를 찾을 수 없습니다. 다시 로그인해 주세요.');
+    return u;
+  }
   // 시트에서 비밀번호를 바꾸면 기존 세션은 모두 무효
   if (s.pwv !== hash_('pwv|' + adminPassword_())) throw err_('UNAUTHENTICATED', '비밀번호가 바뀌어 다시 로그인해야 합니다.');
   return PASSWORD_ADMIN;
@@ -102,18 +110,19 @@ function superAdminEmails_() {
   return String(prop_('SUPER_ADMIN_EMAILS') || '').split(',').map(function (s) { return s.trim().toLowerCase(); }).filter(Boolean);
 }
 
-function upsertUser_(c) {
+// 등록된 회원을 찾습니다. 총괄 관리자 이메일(SUPER_ADMIN_EMAILS)만 신청서 없이 자동 등록합니다.
+function memberByClaims_(c) {
   var email = String(c.email).toLowerCase();
   var isSuper = superAdminEmails_().indexOf(email) >= 0;
   var found = findBy_('Users', 'authSubject', String(c.sub));
-  var upToDate = found && found.email === email && (!isSuper || (found.role === 'super_admin' && found.status === 'active'));
-  if (upToDate) return found;
+  if (!found && !isSuper) return null;
+  if (found && found.email === email && (!isSuper || (found.role === 'super_admin' && found.status === 'active'))) return found;
   return withLock_(function () {
     var now = nowIso_();
     var u = findBy_('Users', 'authSubject', String(c.sub));
     if (!u) {
       u = { id: uuid_(), authSubject: String(c.sub), email: email, displayName: clip_(c.name || email.split('@')[0], 60),
-        role: isSuper ? 'super_admin' : 'member', status: isSuper ? 'active' : 'pending', createdAt: now, updatedAt: now };
+        role: 'super_admin', status: 'active', createdAt: now, updatedAt: now };
       insert_('Users', u);
       audit_({ id: u.id, email: email }, 'user.register', 'User', u.id, 'ok', u.role + '/' + u.status);
       return u;
@@ -122,6 +131,75 @@ function upsertUser_(c) {
     if (isSuper) { patch.role = 'super_admin'; patch.status = 'active'; }
     return update_('Users', u.id, patch);
   });
+}
+
+/* ---------------- 회원 로그인·가입 ---------------- */
+var POSITIONS = ['수석교사', '교사', '교(원)장·교(원)감', '교육전문직', '기타'];
+
+function memberOut_(u) {
+  return { id: u.id, email: u.email, displayName: u.displayName, role: u.role, status: u.status, createdAt: u.createdAt,
+    school: u.school || '', region: u.region || '', schoolLevel: u.schoolLevel || '', subject: u.subject || '', position: u.position || '' };
+}
+function issueMemberSession_(u) {
+  var token = SESSION_PREFIX + Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  CacheService.getScriptCache().put('sess:' + hash_(token), JSON.stringify({ uid: u.id }), SESSION_TTL_SEC);
+  return { registered: true, token: token, expiresIn: SESSION_TTL_SEC, user: memberOut_(u) };
+}
+function memberLogin_(idToken) {
+  var c = verifyIdToken_(String(idToken || ''));
+  var u = memberByClaims_(c);
+  // 미가입: 아무것도 저장하지 않고 신청서에 미리 채울 값만 돌려줍니다.
+  if (!u) return { registered: false, email: String(c.email).toLowerCase(), name: clip_(c.name || '', 60) };
+  return issueMemberSession_(u);
+}
+function memberFields_(d) {
+  return {
+    displayName: str_(d.displayName, 60, '이름', true), school: str_(d.school, 80, '소속 학교(기관)', true),
+    region: oneOf_(d.region, TAXONOMY.REGIONS, '지역'), schoolLevel: oneOf_(d.schoolLevel, TAXONOMY.SCHOOL_LEVELS, '학교급'),
+    subject: oneOf_(d.subject, TAXONOMY.SUBJECTS, '교과', true), position: oneOf_(d.position, POSITIONS, '직위')
+  };
+}
+function register_(idToken, d) {
+  if (d.consent !== true) throw err_('VALIDATION', '개인정보 수집·이용에 동의해야 가입할 수 있습니다.');
+  var c = verifyIdToken_(String(idToken || ''));
+  var v = memberFields_(d);
+  return withLock_(function () {
+    ensureColumns_('Users');
+    var u = findBy_('Users', 'authSubject', String(c.sub));
+    if (u) return issueMemberSession_(u); // 두 번 눌러도 한 번만 등록
+    var now = nowIso_();
+    u = Object.assign({ id: uuid_(), authSubject: String(c.sub), email: String(c.email).toLowerCase(), role: 'member', status: 'pending',
+      createdAt: now, updatedAt: now, consentAt: now }, v);
+    insert_('Users', u);
+    audit_(u, 'user.register', 'User', u.id, 'ok', 'member/pending');
+    return issueMemberSession_(u);
+  });
+}
+function updateMe_(d, user) {
+  if (user.id === PASSWORD_ADMIN.id) throw err_('FORBIDDEN', '비밀번호 관리자는 회원 정보가 없습니다.');
+  if (user.status === 'suspended') throw err_('FORBIDDEN', '이용이 정지된 계정입니다.');
+  var v = memberFields_(d);
+  return withLock_(function () {
+    ensureColumns_('Users');
+    var u = update_('Users', user.id, Object.assign({ updatedAt: nowIso_() }, v));
+    audit_(user, 'user.updateMe', 'User', user.id, 'ok', '');
+    return memberOut_(u);
+  });
+}
+// 탈퇴: 회원 정보와 프로필 행을 지웁니다. 이미 올린 글은 남습니다.
+function deleteMember_(u, actor, action) {
+  return withLock_(function () {
+    var pf = findBy_('Profiles', 'userId', u.id);
+    if (pf) remove_('Profiles', pf.id);
+    remove_('Users', u.id);
+    audit_({ id: actor.id, email: actor.id === u.id ? '' : actor.email }, action, 'User', u.id, 'ok', '');
+    return { id: u.id, deleted: true };
+  });
+}
+function withdraw_(user) {
+  if (user.role === 'super_admin') throw err_('FORBIDDEN', '총괄 관리자는 탈퇴할 수 없습니다. 역할을 먼저 바꿔 주세요.');
+  if (user.status === 'suspended') throw err_('FORBIDDEN', '이용이 정지된 계정입니다. 운영자에게 문의해 주세요.');
+  return deleteMember_(user, user, 'user.withdraw');
 }
 
 function requireRole_(user, minRole) {

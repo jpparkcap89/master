@@ -16,10 +16,12 @@ const TOKENS = {
   unverified: claims('s-z', 'z@example.com', { email_verified: 'false' })
 };
 
-function setup() {
+function setup(join = true) {
   const g = createContext({ tokens: TOKENS });
   g.run('setup()');
   let n = 0;
+  g.apply = (tok, over = {}) => g.post({ action: 'register', idToken: tok, payload: { displayName: TOKENS[tok].name, school: '한빛중학교', region: '서울', schoolLevel: '중학교', subject: '과학', position: '수석교사', consent: true, ...over } });
+  if (join) ['member', 'member2', 'editor'].forEach((t) => g.apply(t));
   g.call = (tok, action, payload = {}, requestId) => g.post({ action, idToken: tok, requestId: requestId || 'req-' + (++n) + '-xxxxxxxx', payload });
   return g;
 }
@@ -253,4 +255,65 @@ test('비밀번호 로그인: Settings!adminPassword 로 세션 발급·검증·
   // 연속 실패 잠금
   for (let i = 0; i < 10; i++) g.post({ action: 'adminLogin', payload: { password: 'bad' } });
   assert.equal(g.post({ action: 'adminLogin', payload: { password: 'new-pass' } }).error.code, 'LOCKED');
+});
+
+test('회원가입: 미가입자는 저장하지 않고, 신청서 제출 뒤 승인 대기 → 승인 → 탈퇴', () => {
+  const g = setup(false);
+  const first = g.post({ action: 'memberLogin', idToken: 'member' });
+  assert.deepEqual(first.data, { registered: false, email: 'teacher@school.kr', name: 'teacher' });
+  assert.equal(g.sheets.Users.data.length, 1, '로그인만으로는 개인정보를 저장하지 않음');
+  assert.equal(g.call('member', 'me').error.code, 'NOT_REGISTERED');
+  assert.equal(g.apply('member', { consent: false }).error.code, 'VALIDATION');
+  assert.equal(g.apply('member', { school: '' }).error.code, 'VALIDATION');
+  assert.equal(g.apply('member', { position: '총괄 관리자' }).error.code, 'VALIDATION');
+  for (const t of ['', 'wrongAud', 'expired']) assert.equal(g.post({ action: 'register', idToken: t, payload: { consent: true } }).error.code, 'UNAUTHENTICATED');
+  const r = g.apply('member', { role: 'super_admin', status: 'active' });
+  assert.deepEqual([r.data.user.role, r.data.user.status, r.data.user.school], ['member', 'pending', '한빛중학교'], '역할·상태는 신청서로 바꿀 수 없음');
+  g.apply('member');
+  assert.equal(g.sheets.Users.data.length, 2, '두 번 신청해도 한 명');
+  const tok = r.data.token;
+  assert.equal(g.call(tok, 'memberGetPost', { id: 'x' }).error.code, 'FORBIDDEN', '승인 전');
+  g.call('admin', 'manageUsers', { op: 'setStatus', id: r.data.user.id, value: 'active' });
+  assert.equal(g.call(tok, 'me').data.status, 'active', '다시 로그인하지 않아도 승인이 반영됨');
+  assert.equal(g.call(tok, 'updateMe', { displayName: '김수석', school: '새빛고', region: '부산', schoolLevel: '고등학교', subject: '', position: '교사', role: 'editor' }).data.school, '새빛고');
+  assert.equal(g.call(tok, 'me').data.role, 'member');
+  assert.equal(g.call(tok, 'withdraw').ok, true);
+  assert.equal(JSON.stringify(g.sheets.Users.data).includes('teacher@school.kr'), false, '탈퇴하면 회원 행이 지워짐');
+  assert.equal(g.call(tok, 'me').error.code, 'UNAUTHENTICATED');
+});
+
+test('예전 Users 시트에 새 칸이 없어도 가입할 때 머리글을 덧붙인다', () => {
+  const g = setup(false);
+  g.sheets.Users.data[0].splice(8);
+  assert.equal(g.apply('member').data.user.school, '한빛중학교');
+  assert.equal(g.call('admin', 'manageUsers', { op: 'list' }).data.items.find((u) => u.email === 'teacher@school.kr').school, '한빛중학교');
+});
+
+test('회원 전용 글: 비회원에게 본문·출처·첨부가 새지 않고, 승인 회원만 열람·내려받기', () => {
+  const g = setup();
+  const up = (visibility) => g.call('admin', 'uploadFile', { name: '지도안.pdf', mimeType: 'application/pdf', base64: Buffer.from('PDF').toString('base64'), visibility }).data;
+  const f = up('public'), secret = up('private');
+  assert.equal(g.files[0].sharing, 'link');
+  const id = g.call('admin', 'submitPost', basePost({ title: '회원 글', body: '비밀본문낱말', visibility: 'members', attachmentIds: [f.id, secret.id] })).data.id;
+  assert.equal(g.files[0].sharing, 'private', '링크 공유가 해제됨');
+  for (const r of [g.get({ action: 'getPost', id }), g.get({ action: 'listPosts' }), g.get({ action: 'search', q: '회원 글' })]) {
+    const t = JSON.stringify(r);
+    assert.equal(r.ok, true);
+    for (const w of ['비밀본문낱말', 'example.org', '지도안', 'drive.google']) assert.equal(t.includes(w), false, w);
+  }
+  const pub = g.get({ action: 'getPost', id }).data.post;
+  assert.deepEqual([pub.locked, pub.title, pub.summary], [true, '회원 글', '요약']);
+  assert.equal(g.get({ action: 'search', q: '비밀본문낱말' }).data.total, 0, '본문 낱말로 존재를 확인할 수 없음');
+  assert.equal(g.call('member', 'memberGetPost', { id }).error.code, 'FORBIDDEN');
+  assert.equal(g.call('member', 'memberGetFile', { postId: id, fileId: f.id }).error.code, 'FORBIDDEN');
+  g.call('admin', 'manageUsers', { op: 'setStatus', id: g.call('member', 'me').data.id, value: 'active' });
+  const full = g.call('member', 'memberGetPost', { id }).data.post;
+  assert.equal(full.body, '비밀본문낱말'); assert.equal(full.locked, undefined);
+  assert.deepEqual(full.attachments.map((a) => a.id), [f.id], '비공개 파일은 회원에게도 숨김');
+  assert.equal(Buffer.from(g.call('member', 'memberGetFile', { postId: id, fileId: f.id }).data.base64, 'base64').toString(), 'PDF');
+  assert.equal(g.call('member', 'memberGetFile', { postId: id, fileId: secret.id }).error.code, 'NOT_FOUND');
+  // 전체 공개로 바꾸면 링크 공유가 다시 켜짐
+  assert.equal(g.call('admin', 'updatePost', basePost({ id, baseVersion: 1, title: '회원 글', attachmentIds: [f.id, secret.id] })).ok, true);
+  assert.equal(g.files[0].sharing, 'link');
+  assert.equal(g.get({ action: 'getPost', id }).data.post.attachments.length, 1);
 });
