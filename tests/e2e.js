@@ -222,6 +222,7 @@ function apiServer() {
     await t.waitForSelector('#mb-name'); assert.equal(await t.inputValue('#mb-name'), '김수석');
     await t.click('.member-card [type=submit]'); assert.match(await t.textContent('[data-err]'), /직위/);
     await t.selectOption('#mb-pos', '수석교사'); await t.fill('#mb-school', '한빛초등학교'); await t.selectOption('#mb-region', '경기'); await t.selectOption('#mb-level', '초등학교');
+    assert.equal((await t.locator('#mb-subject option').allTextContents())[1], '초등'); await t.selectOption('#mb-subject', '초등');
     await t.click('.member-card [type=submit]'); assert.match(await t.textContent('[data-err]'), /동의/);
     if (process.env.SHOT) await t.screenshot({ path: process.env.SHOT + '/join.png', fullPage: true });
     await t.check('[name=consent]'); await t.click('.member-card [type=submit]');

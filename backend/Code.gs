@@ -16,7 +16,7 @@
  */
 
 var APP = {
-  VERSION: '1.2.0',
+  VERSION: '1.2.1',
   PAGE_DEFAULT: 12,
   PAGE_MAX: 30,
   PUBLIC_CACHE_SEC: 120,

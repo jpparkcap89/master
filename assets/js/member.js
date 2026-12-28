@@ -61,7 +61,7 @@
       '<div class="field full"><label for="mb-school">소속 학교(기관) *</label><input class="input" id="mb-school" name="school" maxlength="80" autocomplete="organization" required value="' + U.esc(v.school) + '"></div>' +
       '<div class="field"><label for="mb-region">지역 *</label><select class="select" id="mb-region" name="region" required>' + options(TX.REGIONS.filter(function (r) { return r !== '전국'; }), v.region, '선택') + '</select></div>' +
       '<div class="field"><label for="mb-level">학교급 *</label><select class="select" id="mb-level" name="schoolLevel" required>' + options(TX.SCHOOL_LEVELS, v.schoolLevel, '선택') + '</select></div>' +
-      '<div class="field full"><label for="mb-subject">교과 (선택)</label><select class="select" id="mb-subject" name="subject">' + options(TX.SUBJECTS, v.subject, '선택 안 함') + '</select></div>' +
+      '<div class="field full"><label for="mb-subject">교과 (선택)</label><select class="select" id="mb-subject" name="subject">' + options(['초등'].concat(TX.SUBJECTS), v.subject, '선택 안 함') + '</select></div>' +
       (edit ? '' : '<div class="full member-consent"><strong>개인정보 수집·이용 안내</strong><ul><li>항목: Google 계정 식별자, 이메일, 이름, 직위, 소속, 지역, 학교급, 교과(선택)</li><li>목적: 회원 확인과 승인, 회원 전용 자료 제공</li><li>보유 기간: 탈퇴할 때까지(탈퇴하면 바로 삭제)</li><li>동의하지 않을 수 있으며, 이 경우 가입할 수 없습니다. 공개 자료는 가입 없이 볼 수 있습니다.</li></ul>' +
         '<label><input type="checkbox" name="consent"><span>위 내용과 <a href="privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>에 동의합니다. (필수)</span></label></div>') +
       '<p class="field-error full" data-err role="alert"></p></div>' +

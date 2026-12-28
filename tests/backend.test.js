@@ -277,6 +277,7 @@ test('회원가입: 미가입자는 저장하지 않고, 신청서 제출 뒤 �
   assert.equal(g.call(tok, 'me').data.status, 'active', '다시 로그인하지 않아도 승인이 반영됨');
   assert.equal(g.call(tok, 'updateMe', { displayName: '김수석', school: '새빛고', region: '부산', schoolLevel: '고등학교', subject: '', position: '교사', role: 'editor' }).data.school, '새빛고');
   assert.equal(g.call(tok, 'me').data.role, 'member');
+  assert.equal(g.call(tok, 'updateMe', { displayName: '김수석', school: '새빛초', region: '부산', schoolLevel: '초등학교', subject: '초등', position: '교사' }).data.subject, '초등');
   assert.equal(g.call(tok, 'withdraw').ok, true);
   assert.equal(JSON.stringify(g.sheets.Users.data).includes('teacher@school.kr'), false, '탈퇴하면 회원 행이 지워짐');
   assert.equal(g.call(tok, 'me').error.code, 'UNAUTHENTICATED');

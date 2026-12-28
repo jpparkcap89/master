@@ -156,7 +156,7 @@ function memberFields_(d) {
   return {
     displayName: str_(d.displayName, 60, '이름', true), school: str_(d.school, 80, '소속 학교(기관)', true),
     region: oneOf_(d.region, TAXONOMY.REGIONS, '지역'), schoolLevel: oneOf_(d.schoolLevel, TAXONOMY.SCHOOL_LEVELS, '학교급'),
-    subject: oneOf_(d.subject, TAXONOMY.SUBJECTS, '교과', true), position: oneOf_(d.position, POSITIONS, '직위')
+    subject: oneOf_(d.subject, ['초등'].concat(TAXONOMY.SUBJECTS), '교과', true), position: oneOf_(d.position, POSITIONS, '직위')
   };
 }
 function register_(idToken, d) {
