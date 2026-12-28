@@ -92,39 +92,6 @@
 @keyframes u449-out-b{to{transform:translateY(22px);opacity:0}}
 .u449-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-/* Lucian UX/UI Prompt #372 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#372 */
-.u372{position:relative;width:340px;height:340px;border-radius:30px;overflow:hidden;background:linear-gradient(165deg,#1A1B3A,#2B1F5C);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);color:#F1EFFF}
-.u372-pf{position:absolute;left:24px;right:24px;top:30px;display:flex;align-items:center;gap:14px}
-.u372-av{position:relative;width:64px;height:64px;flex:none;border-radius:50%;background:linear-gradient(135deg,#9775FA,#4DABF7);display:grid;place-items:center;font-size:26px;font-weight:900;box-shadow:0 0 0 3px #1A1B3A,0 0 0 5px #9775FA}
-.u372-ring{position:absolute;inset:-6px;border-radius:50%;border:3px solid #FFD43B;opacity:0;pointer-events:none}
-.u372.is-up .u372-ring{animation:u372-ring .9s ease-out}
-.u372.is-up .u372-ring:nth-child(2){animation-delay:.18s}
-@keyframes u372-ring{from{transform:scale(.8);opacity:1}to{transform:scale(2.2);opacity:0}}
-.u372-nm b{display:block;font-size:17px;font-weight:900}
-.u372-nm span{font-size:11px;font-weight:700;color:#B1A7F0}
-.u372-lv{margin-left:auto;text-align:center}
-.u372-lv small{display:block;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#B1A7F0}
-.u372-lw{display:block;height:34px;overflow:hidden}
-.u372-ls{display:block;transition:transform .55s cubic-bezier(.3,1.5,.5,1)}
-.u372-ls i{display:block;height:34px;font-style:normal;font-size:30px;line-height:34px;font-weight:900;font-variant-numeric:tabular-nums;color:#FFD43B}
-.u372-bar{position:absolute;left:24px;right:24px;top:122px;height:18px;border-radius:9px;background:rgba(255,255,255,.1);overflow:hidden;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
-.u372-fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:9px;background:linear-gradient(90deg,#7950F2,#4DABF7 70%,#63E6BE);transition:width .5s cubic-bezier(.3,1.2,.5,1)}
-.u372-fill::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.55) 50%,transparent 70%);transform:translateX(-100%)}
-.u372.is-gain .u372-fill::after{animation:u372-shine .7s ease-out}
-@keyframes u372-shine{to{transform:translateX(100%)}}
-.u372.is-full .u372-bar{box-shadow:0 0 0 2px #FFD43B,0 0 18px rgba(255,212,59,.7)}
-.u372-nx{position:absolute;left:24px;right:24px;top:146px;display:flex;justify-content:space-between;font-size:10.5px;font-weight:750;color:#B1A7F0;font-variant-numeric:tabular-nums}
-.u372-acts{position:absolute;left:24px;right:24px;bottom:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.u372-a{height:62px;border:0;border-radius:16px;background:rgba(255,255,255,.08);color:#F1EFFF;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);transition:background .2s,transform .15s}
-.u372-a:hover{background:rgba(255,255,255,.14)}
-.u372-a:active{transform:scale(.95)}
-.u372-a b{font-size:12px;font-weight:800}
-.u372-a span{font-size:10.5px;font-weight:800;color:#63E6BE}
-.u372-a:focus-visible{outline:2px solid #FFD43B;outline-offset:2px}
-.u372-fly{position:absolute;left:0;top:0;padding:2px 7px;border-radius:999px;background:#63E6BE;color:#0B3D2E;font-size:11px;font-weight:900;pointer-events:none;white-space:nowrap}
-.u372-bn{position:absolute;left:50%;top:186px;transform:translate(-50%,10px) scale(.7);padding:8px 18px;border-radius:999px;background:linear-gradient(90deg,#FCC419,#FF922B);color:#3B1F00;font-size:16px;font-weight:900;opacity:0;pointer-events:none;transition:opacity .25s,transform .45s cubic-bezier(.3,1.8,.5,1);box-shadow:0 10px 24px -8px rgba(252,196,25,.7)}
-.u372.is-up .u372-bn{opacity:1;transform:translate(-50%,0) scale(1)}
-
 /* ---------------------------------------------------------
    사이트 적용 조정 (원본 대비 변경점)
    --------------------------------------------------------- */
@@ -145,30 +112,6 @@
 /* #449: 데모 상자 → 가운데 정렬 한 줄, 전체 페이지 수가 7보다 작으면 칸 수를 줄임 */
 .u449.mt-pager{width:100%;height:auto;display:flex;justify-content:center;padding:8px 0}
 .u449.mt-pager .u449-sl{grid-template-columns:repeat(var(--slots,7),32px)}
-/* #372: 경험치 레벨 업 → '선생님의 배움 성장' 진행 표시(씨앗→새싹→잎→나무).
-   배경·막대 색을 사이트 남색·청록 팔레트로, 레벨 숫자 대신 성장 단계 이름이 굴러 바뀜.
-   .mt-grow-mini : 데이터를 불러올 때 헤더 아래에 뜨는 작은 성장 막대 */
-.u372.mt-grow{background:linear-gradient(165deg,#1E3A4F,#2B5B58);color:#F2F7F5}
-.u372.mt-grow .u372-av{background:linear-gradient(135deg,#5FA88F,#4C8DB5);box-shadow:0 0 0 3px #1E3A4F,0 0 0 5px #7FC8A9;font-size:30px;font-weight:400}
-.u372.mt-grow .u372-av em{font-style:normal;display:block;transition:transform .45s cubic-bezier(.3,1.6,.5,1)}
-.u372.mt-grow.is-stage .u372-av em{animation:mtg-sprout .5s cubic-bezier(.3,1.6,.5,1)}
-@keyframes mtg-sprout{from{transform:scale(.4) translateY(8px)}}
-.u372.mt-grow .u372-nm span,.u372.mt-grow .u372-lv small,.u372.mt-grow .u372-nx{color:#A9CFC2}
-.u372.mt-grow .u372-lv small{letter-spacing:.04em}
-.u372.mt-grow .u372-ls i{font-size:22px;color:#FFD43B}
-.u372.mt-grow .u372-fill{background:linear-gradient(90deg,#4C8DB5,#5FB3A0 70%,#9BE3B5)}
-.u372.mt-grow .u372-bn{white-space:nowrap}
-.u372.mt-grow.is-fail .u372-bar{box-shadow:0 0 0 2px #FF8A8A}
-.u372.mt-grow.is-fail{animation:mtg-shake .42s cubic-bezier(.36,.07,.19,.97)}
-@keyframes mtg-shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
-.u372.mt-grow-mini{position:fixed;left:50%;top:calc(var(--header-h) + 10px);z-index:110;width:min(320px,calc(100% - 32px));height:auto;padding:12px 16px 14px;border-radius:20px;transform:translate(-50%,-12px);opacity:0;pointer-events:none;transition:opacity .25s,transform .35s var(--ux-ease)}
-.u372.mt-grow-mini.is-show{opacity:1;transform:translate(-50%,0)}
-.u372.mt-grow-mini .u372-pf{position:static;gap:10px}
-.u372.mt-grow-mini .u372-av{width:36px;height:36px;font-size:19px;box-shadow:0 0 0 2px #1E3A4F,0 0 0 4px #7FC8A9}
-.u372.mt-grow-mini .u372-nm b{font-size:13.5px}
-.u372.mt-grow-mini .u372-lw,.u372.mt-grow-mini .u372-ls i{height:22px;line-height:22px;font-size:15px}
-.u372.mt-grow-mini .u372-bar{position:relative;left:auto;right:auto;top:auto;height:10px;margin-top:10px}
-
 /* Lucian UX/UI Prompt #119 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#119 (다층 그림자)
    Lucian UX/UI Prompt #461 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#461 (커서 따라 기우는 카드·빛 반사)
    사이트 적용: 카드에 마우스를 올리면 v=8 높이로 떠오르며(#119 그림자 공식) 커서 쪽으로 입체적으로 기울고(#461: 세로 ±9°·가로 ±12°,
@@ -179,12 +122,9 @@
 .mt-tilt::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:radial-gradient(420px circle at var(--mx) var(--my),rgba(255,255,255,.55),rgba(255,255,255,0) 45%),linear-gradient(115deg,transparent 35%,rgba(127,200,169,.10) 50%,transparent 65%);opacity:var(--hot);transition:opacity .3s;mix-blend-mode:soft-light}
 .mt-tilt.is-tilt,.mt-tilt.is-tilt:hover{--tz:-3px;box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(37,76,103,.06),0 8px 16px var(--ux-shadow),0 18px 38px var(--ux-shadow);border-color:var(--line-2)}
 .state-box.mt-tilt.is-tilt{background:rgba(255,255,255,.9);border-style:solid}
-.u372.mt-tilt.is-tilt{box-shadow:0 0 0 1px var(--ux-line),0 8px 16px var(--ux-shadow),0 18px 38px var(--ux-shadow-strong)}
-.u372.mt-tilt::after{mix-blend-mode:overlay}
-.mt-tilt .ico,.mt-tilt .u372-av{transition:transform .45s var(--ux-spring)}
+.mt-tilt .ico{transition:transform .45s var(--ux-spring)}
 .state-box.mt-tilt .ico{display:inline-block}
 .mt-tilt.is-tilt .ico{transform:translateZ(30px) translateY(-4px) scale(1.12) rotate(-6deg)}
-.mt-tilt.is-tilt .u372-av{transform:translateZ(24px) scale(1.04)}
 @media (prefers-reduced-motion:reduce){.mt-tilt{transform:none!important}.mt-tilt::after{display:none}}
 
 /* 모든 카드의 기본 입체감 (#119 다층 그림자를 낮은 높이 v=3 으로 적용 + 윗면 빛·아랫면 그늘 한 줄)
@@ -193,64 +133,70 @@
 .glass{box-shadow:inset 0 1px 0 rgba(255,255,255,.9),inset 0 -1px 0 rgba(37,76,103,.06),var(--shadow)}
 .state-box,.stat-tile,.value-tile,.quick-card,.region-grid li{background-image:linear-gradient(180deg,rgba(255,255,255,.55),rgba(255,255,255,0) 60%)}
 
-/* Lucian UX/UI Prompt #062 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#062 (로그인 카드 피드백) */
-.u062{position:relative;width:340px;height:480px;border-radius:30px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);overflow:hidden}
-.u062.shake{animation:u062-no .5s cubic-bezier(.36,.07,.19,.97)}
-@keyframes u062-no{15%{transform:translateX(-9px) rotate(-.6deg)}30%{transform:translateX(8px) rotate(.5deg)}45%{transform:translateX(-6px)}60%{transform:translateX(4px)}75%{transform:translateX(-2px)}}
-.u062-pane{position:absolute;inset:0;padding:30px 26px 26px;display:flex;flex-direction:column;transition:transform .6s var(--ux-ease),opacity .4s}
-.u062-logo{width:44px;height:44px;border-radius:14px;background:var(--ux-grad);box-shadow:0 10px 20px -10px rgba(91,72,255,.6)}
-.u062-pane h2{margin:18px 0 4px;font-size:24px;font-weight:850;letter-spacing:-.045em}
-.u062-pane>p{margin:0 0 22px;font-size:13.5px;color:var(--ux-ink-3)}
-.u062-f{position:relative;margin-bottom:12px}
-.u062-f label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:700;color:var(--ux-ink-2)}
-.u062-box{position:relative;display:flex;align-items:center;height:52px;border-radius:15px;background:var(--ux-surface-2);box-shadow:inset 0 0 0 1.5px transparent;transition:box-shadow .25s,background-color .25s}
-.u062-box:focus-within{background:var(--ux-surface);box-shadow:inset 0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
-.u062-f.bad .u062-box{box-shadow:inset 0 0 0 1.5px var(--ux-danger);background:color-mix(in srgb,var(--ux-danger) 6%,var(--ux-surface))}
-.u062-box input{flex:1;min-width:0;height:100%;border:0;padding:0 16px;background:none;font-size:15px;font-weight:600;color:var(--ux-ink);outline:none}
-.u062-box input:focus-visible{outline:none}
-.u062-box input::placeholder{color:var(--ux-ink-3);font-weight:500}
-.u062-eye{width:44px;height:44px;margin-right:4px;border:0;padding:0;border-radius:12px;display:grid;place-items:center;background:none;color:var(--ux-ink-3);transition:color .2s}
-.u062-eye:hover{color:var(--ux-ink)}
-.u062-eye:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-4px}
-.u062-eye svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
-.u062-lid{transform-origin:12px 12px;transition:transform .35s var(--ux-spring)}
-.u062-eye[aria-pressed="false"] .u062-lid{transform:scaleY(.5)}
-.u062-slash{stroke-dasharray:24;stroke-dashoffset:0;transition:stroke-dashoffset .35s var(--ux-ease)}
-.u062-eye[aria-pressed="true"] .u062-slash{stroke-dashoffset:24}
-.u062-caps{position:absolute;right:0;top:0;font-size:11.5px;font-weight:800;color:var(--ux-warn);opacity:0;transition:opacity .2s}
-.u062-caps.on{opacity:1}
-.u062-err{display:grid;grid-template-rows:0fr;transition:grid-template-rows .35s var(--ux-ease)}
-.u062-err>span{overflow:hidden;min-height:0;font-size:12.5px;font-weight:650;color:var(--ux-danger)}
-.u062-err>span::before{content:"";display:block;height:7px}
-.u062-f.bad .u062-err{grid-template-rows:1fr}
-.u062-go{position:relative;align-self:center;width:100%;height:54px;margin-top:auto;border:0;border-radius:17px;background:var(--ux-ink);color:var(--ux-page);font-size:15.5px;font-weight:760;overflow:hidden;transition:width .45s var(--ux-spring),border-radius .45s var(--ux-spring),background-color .4s,transform .3s var(--ux-spring)}
-.u062-go:active{transform:scale(.97)}
-.u062-go:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
-.u062-go span{transition:opacity .2s}
-.u062-go i{position:absolute;left:50%;top:50%;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;border:2.5px solid currentColor;border-right-color:transparent;opacity:0;animation:u062-spin .7s linear infinite}
-.u062-go svg{position:absolute;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
-.u062-go svg path{stroke-dasharray:26;stroke-dashoffset:26;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
-.u062-go.busy,.u062-go.ok{width:54px;border-radius:27px}
-.u062-go.busy span,.u062-go.ok span{opacity:0}
-.u062-go.busy i{opacity:1}
-.u062-go.ok{background:var(--ux-mint);color:var(--ux-accent-ink)}
-.u062-go.ok svg path{stroke-dashoffset:0}
-@keyframes u062-spin{to{transform:rotate(360deg)}}
-/* 사이트 적용: 이메일 칸·환영 화면을 빼고 높이 자동, 로고에 책 그림, 성공하면 카드가 살짝 떠오르며 사라짐 */
-.u062.mt-login{width:360px;max-width:100%;height:auto;margin:0 auto;animation:mtl-in .5s var(--ux-ease) backwards;transition:opacity .2s,transform .2s var(--ux-ease)}
-.u062.mt-login.shake{animation:u062-no .5s cubic-bezier(.36,.07,.19,.97)}
-.u062.mt-login.is-leave{opacity:0;transform:translateY(-8px)}
-.u062.mt-login .u062-pane{position:relative;inset:auto}
-.u062.mt-login .u062-logo{display:grid;place-items:center;background:linear-gradient(135deg,var(--primary),var(--sage));box-shadow:0 10px 20px -10px var(--ux-shadow-strong)}
-.u062.mt-login .u062-logo svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
-.u062.mt-login .u062-go{margin-top:12px;background:var(--primary);color:#fff}
-.u062.mt-login .u062-go.ok{background:var(--ux-mint)}
-/* 브라우저가 저장된 비밀번호를 채울 때 생기는 파란 배경이 칸 모양과 어긋나지 않게 투명 처리 */
-.u062.mt-login input:-webkit-autofill{-webkit-text-fill-color:var(--ux-ink);transition:background-color 99999s ease-out}
+/* Lucian UX/UI Prompt #403 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#403 (이메일 로그인 폼) */
+.u403{position:relative;width:340px;height:300px;display:grid;place-items:center}
+.u403-form{width:280px;margin:0}
+.u403-f{position:relative;height:52px;border-radius:12px;background:var(--ux-surface);box-shadow:inset 0 0 0 1px var(--ux-line-2);transition:box-shadow .2s}
+.u403-f+.u403-f{margin-top:10px}
+.u403-f:hover{box-shadow:inset 0 0 0 1px var(--ux-ink-3)}
+.u403-f.is-f{box-shadow:inset 0 0 0 1.5px var(--ux-accent),0 0 0 4px var(--ux-accent-soft)}
+.u403-f.is-err{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ux-danger) 55%,transparent)}
+.u403-f::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:2px;border-radius:2px;background:var(--ux-danger);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ux-ease)}
+.u403-f.is-err::after{transform:scaleX(1)}
+.u403-f.is-shake{animation:u403-shake .45s cubic-bezier(.36,.07,.19,.97)}
+@keyframes u403-shake{15%{transform:translateX(-7px)}35%{transform:translateX(6px)}55%{transform:translateX(-4px)}75%{transform:translateX(2px)}}
+.u403-f label{position:absolute;left:15px;top:17px;font-size:14px;color:var(--ux-ink-3);transform-origin:left top;transition:transform .4s var(--ux-spring),color .2s;pointer-events:none}
+.u403-f.is-up label{transform:translateY(-10px) scale(.76);color:var(--ux-ink-2)}
+.u403-f.is-f label{color:var(--ux-accent)}
+.u403-f.is-err label{color:var(--ux-danger)}
+.u403-in{position:absolute;inset:0;width:100%;padding:21px 15px 6px;border:0;border-radius:12px;background:none;outline:none;font-size:14px;color:var(--ux-ink)}
+.u403 .u403-in:focus-visible{outline:none}
+.u403-in[type="password"]{letter-spacing:.14em}
+.u403-pw .u403-in{padding-right:48px}
+.u403-eye{position:absolute;right:8px;top:9px;width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:9px;background:none;color:var(--ux-ink-3);transition:color .2s,background .2s}
+.u403-eye:hover{color:var(--ux-ink);background:var(--ux-surface-2)}
+.u403 .u403-eye:focus-visible{outline:2px solid var(--ux-accent);outline-offset:-2px}
+.u403-eye svg{width:20px;height:20px;overflow:visible;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.u403-eye .lid{transform-origin:10px 10px;transform:scaleY(.1);transition:transform .45s var(--ux-spring)}
+.u403-eye .lash{opacity:1;transition:opacity .2s,transform .4s var(--ux-spring);transform-origin:10px 10px}
+.u403-eye[aria-pressed="true"] .lid{transform:none}
+.u403-eye[aria-pressed="true"] .lash{opacity:0;transform:translateY(-3px)}
+.u403-msg{height:24px;margin:0;padding:6px 4px 0;font-size:12px;font-weight:500;color:var(--ux-danger);opacity:0;transform:translateY(-4px);transition:opacity .2s,transform .35s var(--ux-spring)}
+.u403-msg.is-on{opacity:1;transform:none}
+.u403-go{position:relative;display:grid;place-items:center;width:280px;height:48px;margin:6px auto 0;padding:0;border:0;border-radius:14px;background:var(--ux-ink);color:var(--ux-surface);font-size:14.5px;font-weight:600;overflow:hidden;transition:width .55s var(--ux-spring),border-radius .45s var(--ux-ease),background .35s,color .35s,transform .4s var(--ux-spring)}
+.u403-go:hover{transform:translateY(-1px)}
+.u403-go:active{transform:scale(.97,.94);transition-duration:.55s,.45s,.35s,.35s,.1s}
+.u403 .u403-go:focus-visible{outline:2px solid var(--ux-accent);outline-offset:3px}
+.u403-go>*{grid-area:1/1;transition:opacity .2s,transform .4s var(--ux-spring)}
+.u403-go svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;opacity:0;transform:scale(.5)}
+.u403-go svg path{stroke-dasharray:20;stroke-dashoffset:20;transition:stroke-dashoffset .4s var(--ux-ease) .1s}
+.u403-go.is-ok{background:var(--ux-mint);color:#FFFFFF;}
+.u403-go.is-ok svg{opacity:1;transform:none}
+.u403-go.is-ok svg path{stroke-dashoffset:0}
+.u403-live{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.u403-go.is-ok{width:48px;border-radius:24px;cursor:default}
+.u403-go.is-ok span{opacity:0;transform:scale(.8)}
+/* 사이트 적용: 이메일 칸을 빼고 흰 카드에 담음. 도는 동그라미 대신 버튼이 왼쪽부터 차오른 뒤 체크로 바뀜 */
+.u403.mt-login{width:360px;max-width:100%;height:auto;margin:0 auto;padding:32px 28px 28px;border-radius:24px;background:var(--ux-surface);box-shadow:0 0 0 1px var(--ux-line),0 30px 60px -36px var(--ux-shadow-strong);animation:mtl-in .5s var(--ux-ease) backwards;transition:opacity .2s}
+.u403.mt-login.is-leave{opacity:0}
+.u403.mt-login .u403-form{width:100%}
+.u403.mt-login h2{margin:0 0 20px;font-size:21px;font-weight:700;text-align:center}
+.u403.mt-login .u403-in{font-size:15px}
+.u403.mt-login .u403-msg{height:auto;min-height:24px}
+.u403.mt-login .u403-go{width:100%;background:var(--primary);color:#fff;isolation:isolate}
+.u403.mt-login .u403-go.is-ok{width:48px;background:var(--ux-mint)}
+.u403.mt-login .u403-go.is-busy{cursor:default}
+.u403.mt-login .u403-go i{grid-area:auto;position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#33756F,#4C9080);transform:scaleX(var(--p,0));transform-origin:0 50%;transition:none}
+/* 브라우저가 저장된 비밀번호를 채워도 라벨이 겹치지 않고, 파란 배경이 어긋나 보이지 않게 함 */
+.u403-f:has(input:-webkit-autofill) label{transform:translateY(-10px) scale(.76)}
+.u403.mt-login input:-webkit-autofill{-webkit-text-fill-color:var(--ux-ink);transition:background-color 99999s ease-out}
 @keyframes mtl-in{from{opacity:0;transform:translateY(14px)}}
-.mt-resume{display:flex;flex-direction:column;align-items:center;gap:14px;padding:72px 0;color:var(--ink-3);font-size:14.5px;animation:mtl-fade .4s ease .3s backwards}
-.mt-resume i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--primary);border-right-color:transparent;animation:u062-spin .7s linear infinite}
-@keyframes mtl-fade{from{opacity:0}}
+/* 채움 막대: 관리 화면을 열거나 탭 자료를 불러올 때 하나만 표시 */
+.mt-wait{display:flex;flex-direction:column;align-items:center;gap:14px;padding:72px 0;color:var(--ink-3);font-size:14.5px;animation:mtw-fade .3s ease .25s backwards}
+.mt-bar{width:min(260px,70%);height:6px;border-radius:999px;background:var(--surface-3);overflow:hidden}
+.mt-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,var(--primary),#4C9080);transform:translateX(calc((var(--p,0) - 1) * 100%))}
+.admin-shell{animation:mtw-fade .35s ease backwards}
+@keyframes mtw-fade{from{opacity:0}}
 
 /* Lucian UX/UI Prompt #216 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#216 (차례로 올라오는 첫 화면)
    Lucian UX/UI Prompt #251 · MIT License (c) 2026 Seokwoooo · https://lucianlabs.dev/uxui-prompt/#251 (차례로 떠오르는 카드)

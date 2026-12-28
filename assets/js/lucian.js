@@ -4,10 +4,9 @@
    - #435 토스트 알림  → MT.toast(message, {type, undo})
    - #424 FAQ 아코디언 → MT.faq(container, [{q, a}])
    - #449 페이지 번호  → MT.pager(container, {total, current, onChange})
-   - #372 경험치 레벨 업 → MT.grow (배움 성장 진행 표시: 씨앗→새싹→잎→나무)
-       MT.grow.track(promise)              : 관리자 화면에서 데이터를 불러오는 동안 헤더 아래 작은 성장 막대
-   - #062 로그인 카드 피드백 → MT.login(container, onSubmit) : 관리자 로그인 카드
-       MT.login.resume(container, check, onDone, onFail) : 저장된 로그인 확인(짧으면 표시 없음)
+   - #403 이메일 로그인 폼 → MT.login(container, onSubmit) : 관리자 로그인 카드
+       MT.fill(el)       : 끝을 모르는 기다림을 막대 하나로 부드럽게 채움 → {done(cb), reset()}
+       MT.fillBar(el, 문구) : 화면 가운데 채움 막대(0.25초 안에 끝나면 보이지 않음)
    - #216 차례로 올라오는 첫 화면 + #251 차례로 떠오르는 카드 → 홈 등장(CSS: lucian.css, 시작 조건: index.html 머리 스크립트)
    - #461 탑승권 기울기 + #119 다층 그림자 → 카드에 마우스를 올리면 입체적으로 기울며 떠오름(자동 적용)
    원본 스크립트의 동작(스와이프 닫기, 펼침·일시정지, 키보드 이동, 굴러가는 번호)을 유지하고
@@ -282,158 +281,79 @@
     return root;
   };
 
-  /* ---------- Lucian UX/UI Prompt #062 · 로그인 카드 피드백 ---------- */
-  // 로그인 버튼이 동그라미로 줄며 돌고, 틀리면 카드가 흔들리며 이유를 알려 주고, 맞으면 체크가 그려진 뒤 관리 화면을 엽니다.
-  // 기다리는 시간은 서버 응답 시간 그대로이며 일부러 늘리지 않습니다. onSubmit(password) 는 Promise(성공: 다음 동작 함수, 실패: Error).
+  /* ---------- 채움 막대 ---------- */
+  // 92% 를 향해 점점 느리게 차오르다가, 준비가 끝나면 남은 만큼 채우고 콜백을 부릅니다. el 의 --p(0~1) 만 바꿉니다.
+  MT.fill = function (el) {
+    var p = 0, raf = 0, last = 0;
+    function put(v) { p = v; el.style.setProperty('--p', v.toFixed(4)); }
+    function tick(t) {
+      if (last) put(p + (0.92 - p) * (1 - Math.exp(-(t - last) / 1500)));
+      last = t; raf = requestAnimationFrame(tick);
+    }
+    put(0); raf = requestAnimationFrame(tick);
+    return {
+      reset: function () { cancelAnimationFrame(raf); put(0); },
+      done: function (cb) {
+        cancelAnimationFrame(raf);
+        var from = p, t0 = performance.now(), D = 260;
+        setTimeout(cb, D + 60); // 탭이 가려져 있어도 다음 단계로 넘어가도록 타이머로 부릅니다
+        (function end(t) { var k = Math.min(1, Math.max(0, (t - t0) / D)); put(from + (1 - from) * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(end); })(t0);
+      }
+    };
+  };
+  MT.fillBar = function (container, text) {
+    container.innerHTML = '<div class="mt-wait" role="status"><span class="mt-bar" aria-hidden="true"><i></i></span><span></span></div>';
+    container.querySelector('.mt-wait > span:last-child').textContent = text;
+    return MT.fill(container.querySelector('.mt-bar'));
+  };
+
+  /* ---------- Lucian UX/UI Prompt #403 · 이메일 로그인 폼 → 관리자 로그인 ---------- */
+  // 라벨이 떠오르고 눈 아이콘이 깜빡이는 원본 동작을 유지합니다. 로그인을 누르면 버튼이 왼쪽부터 차오르고,
+  // 관리 화면의 자료까지 준비되면 체크로 바뀐 뒤 완성된 화면을 한 번에 엽니다. 틀리면 칸이 흔들리고 빨간 밑줄이 그어집니다.
+  // 기다리는 시간은 일부러 늘리지 않습니다. onSubmit(password) 는 Promise(성공: 다음 동작 함수, 실패: Error).
   MT.login = function (container, onSubmit) {
     var root = document.createElement('div');
-    root.className = 'ux u062 mt-login';
-    root.innerHTML = '<form class="u062-pane u062-login" novalidate>' +
-      '<span class="u062-logo" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Z"/><path d="M12 6.5v13"/></svg></span>' +
-      '<h2>관리자 로그인</h2><p>비밀번호를 입력해 주세요</p>' +
-      '<div class="u062-f u062-pw"><label for="admin-pw">비밀번호</label><span class="u062-caps" aria-hidden="true">Caps Lock 켜짐</span>' +
-      '<div class="u062-box"><input id="admin-pw" type="password" autocomplete="current-password" maxlength="200" placeholder="비밀번호 입력" aria-describedby="admin-pw-err" required>' +
-      '<button class="u062-eye" type="button" aria-pressed="false" aria-label="비밀번호 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><g class="u062-lid"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></g><path class="u062-slash" d="M4 4l16 16"/></svg></button></div>' +
-      '<div class="u062-err"><span id="admin-pw-err" role="alert"></span></div></div>' +
-      '<button class="u062-go" type="submit"><span>로그인</span><i aria-hidden="true"></i><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M6 13.5l4.5 4.5L20 8.5"/></svg></button></form>';
+    root.className = 'ux u403 mt-login';
+    root.innerHTML = '<form class="u403-form" novalidate><h2>관리자 로그인</h2>' +
+      '<div class="u403-f u403-pw"><input class="u403-in" id="admin-pw" type="password" autocomplete="current-password" maxlength="200" aria-describedby="admin-pw-msg" required><label for="admin-pw">비밀번호</label>' +
+      '<button type="button" class="u403-eye" aria-label="비밀번호 보기" aria-pressed="false"><svg viewBox="0 0 20 20" aria-hidden="true"><g class="lid"><path d="M2 10s3-5.2 8-5.2S18 10 18 10s-3 5.2-8 5.2S2 10 2 10z"/><circle cx="10" cy="10" r="2.4"/></g><g class="lash"><path d="M3 10.4c2 2.4 4.4 3.4 7 3.4s5-1 7-3.4M6 13l-1 1.6M10 14v1.8M14 13l1 1.6"/></g></svg></button></div>' +
+      '<p class="u403-msg" id="admin-pw-msg" aria-live="polite"></p>' +
+      '<button type="submit" class="u403-go"><i aria-hidden="true"></i><span>로그인</span><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.5 11.5l4 4L17 7.5"/></svg></button></form><p class="u403-live" role="status"></p>';
     container.appendChild(root);
-    var form = root.querySelector('form'), pwF = root.querySelector('.u062-pw'), pw = pwF.querySelector('input'), err = pwF.querySelector('.u062-err span');
-    var eye = root.querySelector('.u062-eye'), caps = root.querySelector('.u062-caps'), go = root.querySelector('.u062-go'), busy = false;
-    function fail(msg) {
-      busy = false; go.classList.remove('busy'); go.removeAttribute('aria-label'); pw.readOnly = false;
-      err.textContent = msg; pwF.classList.add('bad'); pw.setAttribute('aria-invalid', 'true');
-      root.classList.remove('shake'); void root.offsetWidth; root.classList.add('shake');
-      pw.focus(); pw.select();
-    }
+    var rm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var form = root.querySelector('form'), f = root.querySelector('.u403-f'), pw = root.querySelector('.u403-in'), eye = root.querySelector('.u403-eye');
+    var go = root.querySelector('.u403-go'), label = go.querySelector('span'), msg = root.querySelector('.u403-msg'), live = root.querySelector('.u403-live'), busy = false, fill = null;
+    function sync() { f.classList.toggle('is-up', f.classList.contains('is-f') || !!pw.value); }
+    pw.addEventListener('focus', function () { f.classList.add('is-f'); sync(); });
+    pw.addEventListener('blur', function () { f.classList.remove('is-f'); sync(); });
+    pw.addEventListener('input', function () { f.classList.remove('is-err'); msg.classList.remove('is-on'); pw.removeAttribute('aria-invalid'); sync(); });
     eye.addEventListener('click', function () {
-      var on = eye.getAttribute('aria-pressed') !== 'true';
-      eye.setAttribute('aria-pressed', String(on));
-      eye.setAttribute('aria-label', on ? '비밀번호 숨기기' : '비밀번호 보기');
-      pw.type = on ? 'text' : 'password';
+      var show = eye.getAttribute('aria-pressed') !== 'true';
+      eye.setAttribute('aria-pressed', String(show)); pw.type = show ? 'text' : 'password';
     });
-    pw.addEventListener('keyup', function (e) { if (e.getModifierState) caps.classList.toggle('on', e.getModifierState('CapsLock')); });
-    pw.addEventListener('input', function () { pwF.classList.remove('bad'); pw.removeAttribute('aria-invalid'); });
-    root.addEventListener('animationend', function (e) { if (e.target === root) root.classList.remove('shake'); });
+    function fail(text) {
+      busy = false; if (fill) fill.reset();
+      go.classList.remove('is-busy'); label.textContent = '로그인'; live.textContent = ''; pw.readOnly = false;
+      f.classList.remove('is-shake'); void f.offsetWidth; f.classList.add('is-err', 'is-shake');
+      pw.setAttribute('aria-invalid', 'true'); msg.textContent = text; msg.classList.add('is-on');
+      pw.focus({ preventScroll: true }); pw.select();
+    }
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (busy) return;
       if (!pw.value) { fail('비밀번호를 입력해 주세요.'); return; }
-      busy = true; pw.readOnly = true;
-      go.classList.add('busy'); go.setAttribute('aria-label', '확인하는 중');
+      busy = true; pw.readOnly = true; f.classList.remove('is-f'); sync();
+      go.classList.add('is-busy'); label.textContent = '여는 중'; live.textContent = '확인하는 중입니다'; fill = MT.fill(go);
       Promise.resolve(onSubmit(pw.value)).then(function (done) {
-        go.classList.remove('busy'); go.classList.add('ok'); go.setAttribute('aria-label', '로그인 성공');
-        setTimeout(function () { root.classList.add('is-leave'); }, growRM ? 0 : 450);
-        setTimeout(done, growRM ? 0 : 650);
+        fill.done(function () {
+          go.classList.remove('is-busy'); go.classList.add('is-ok'); go.style.setProperty('--p', 0); live.textContent = '로그인했습니다';
+          setTimeout(function () { root.classList.add('is-leave'); }, rm ? 0 : 520);
+          setTimeout(done, rm ? 0 : 700);
+        });
       }, function (er) { fail((er && er.message) || '로그인하지 못했습니다.'); });
     });
     setTimeout(function () { pw.focus({ preventScroll: true }); }, 0);
     return root;
-  };
-  // 저장된 로그인으로 들어올 때: 확인이 0.3초 안에 끝나면 아무것도 보이지 않고, 길어지면 작은 동그라미만 서서히 나타납니다.
-  MT.login.resume = function (container, check, onDone, onFail) {
-    container.innerHTML = '<div class="mt-resume" role="status"><i aria-hidden="true"></i><span>로그인 상태를 확인하고 있습니다</span></div>';
-    Promise.resolve(check()).then(onDone, onFail);
-  };
-
-  /* ---------- Lucian UX/UI Prompt #372 · 차오르면 레벨 업하는 경험치 → 배움 성장 ---------- */
-  // 원본: 막대가 반짝이며 차오르고, 가득 차면 레벨 숫자가 굴러 바뀌며 빛 고리·배너가 뜸.
-  // 사이트: 진행률에 따라 성장 단계(씨앗→새싹→잎→나무)가 굴러 바뀌고, 완료되면 나무로 '레벨 업'.
-  var STAGES = [['🌰', '씨앗'], ['🌱', '새싹'], ['🌿', '잎'], ['🌳', '나무']];
-  var growRM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  function stageOf(p) { return p >= 1 ? 3 : p >= 0.6 ? 2 : p >= 0.25 ? 1 : 0; }
-  function growCore(root) {
-    var bar = root.querySelector('.u372-bar'), fill = root.querySelector('.u372-fill'), ls = root.querySelector('.u372-ls'), em = root.querySelector('.u372-av em');
-    STAGES.forEach(function (st) { var i = document.createElement('i'); i.textContent = st[1]; ls.appendChild(i); });
-    var cur = -1, p = 0, trickle = 0;
-    function stage(k, anim) {
-      if (k === cur) return;
-      cur = k;
-      var h = (ls.firstChild && ls.firstChild.offsetHeight) || 34;
-      ls.style.transition = anim ? '' : 'none';
-      ls.style.transform = 'translateY(' + (-k * h) + 'px)';
-      em.textContent = STAGES[k][0];
-      if (anim) { root.classList.remove('is-stage'); void root.offsetWidth; root.classList.add('is-stage'); }
-    }
-    function set(v, anim) {
-      p = Math.max(0, Math.min(1, v));
-      fill.style.width = (p * 100) + '%';
-      bar.setAttribute('aria-valuenow', Math.round(p * 100));
-      if (anim) { root.classList.remove('is-gain'); void root.offsetWidth; root.classList.add('is-gain'); }
-      stage(stageOf(p), anim !== false);
-    }
-    return {
-      get p() { return p; },
-      stop: function () { clearInterval(trickle); },
-      reset: function () { clearInterval(trickle); root.classList.remove('is-full', 'is-up', 'is-fail'); fill.style.transition = 'none'; set(0, false); void fill.offsetWidth; fill.style.transition = ''; cur = -1; stage(0, false); },
-      // 끝을 모르는 기다림: 90%를 향해 점점 느리게 차오름
-      start: function () {
-        clearInterval(trickle); root.classList.remove('is-fail');
-        set(Math.max(p, 0.08), true);
-        var n = 0;
-        trickle = setInterval(function () { set(p + (0.9 - p) * 0.12, (++n % 4) === 0); }, 280);
-      },
-      // 완료: 가득 채운 뒤 나무로 레벨 업(빛 고리·배너)
-      finish: function (cb) {
-        clearInterval(trickle);
-        set(1, true); root.classList.add('is-full');
-        setTimeout(function () {
-          root.classList.remove('is-full'); root.classList.add('is-up');
-          setTimeout(function () { root.classList.remove('is-up'); if (cb) cb(); }, growRM ? 200 : 1100);
-        }, growRM ? 0 : 450);
-      },
-      // 실패: 막대가 비워지고 카드가 고개를 저음
-      fail: function () {
-        clearInterval(trickle); set(0, false); root.classList.remove('is-fail'); void root.offsetWidth; root.classList.add('is-fail');
-      }
-    };
-  }
-  function growMarkup(title, sub, banner) {
-    return '<div class="u372-pf"><div class="u372-av" aria-hidden="true"><em>🌰</em><span class="u372-ring"></span><span class="u372-ring"></span></div>' +
-      '<div class="u372-nm"><b></b><span></span></div>' +
-      '<div class="u372-lv"><small>성장 단계</small><span class="u372-lw"><span class="u372-ls"></span></span></div></div>' +
-      '<div class="u372-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="u372-fill"></div></div>';
-  }
-  function fillText(root, title, sub) { root.querySelector('.u372-nm b').textContent = title; root.querySelector('.u372-nm span').textContent = sub; }
-
-  MT.grow = {};
-
-  // 데이터를 불러오는 동안 헤더 아래 작은 성장 막대를 보여 줍니다(짧은 요청은 표시하지 않음).
-  var mini = null, pending = 0, showT = 0, hideT = 0;
-  function miniEl() {
-    if (mini) return mini;
-    var root = document.createElement('div');
-    root.className = 'ux u372 mt-grow mt-grow-mini';
-    root.setAttribute('role', 'status'); root.setAttribute('aria-live', 'polite');
-    root.innerHTML = growMarkup();
-    fillText(root, '배움이 자라는 중', '자료를 불러오고 있어요');
-    root.querySelector('.u372-bar').setAttribute('aria-label', '자료 불러오기 진행');
-    document.body.appendChild(root);
-    mini = { root: root, g: growCore(root) };
-    mini.g.reset();
-    return mini;
-  }
-  MT.grow.suppress = 0;
-  MT.grow.track = function (promise) {
-    if (MT.grow.suppress || !document.body) return promise;
-    pending++;
-    clearTimeout(hideT);
-    if (pending === 1 && !showT) {
-      showT = setTimeout(function () {
-        var m = miniEl();
-        clearTimeout(hideT); m.g.reset(); m.root.classList.add('is-show'); m.g.start();
-      }, 300);
-    }
-    function end() {
-      pending = Math.max(0, pending - 1);
-      if (pending) return;
-      clearTimeout(showT); showT = 0;
-      if (!mini || !mini.root.classList.contains('is-show')) return;
-      mini.g.finish(function () {
-        hideT = setTimeout(function () { if (!pending) mini.root.classList.remove('is-show'); }, 150);
-      });
-    }
-    promise.then(end, end);
-    return promise;
   };
 
   /* ---------- Lucian UX/UI Prompt #461 · 커서 따라 기우는 카드 (+ #119 다층 그림자) ---------- */
@@ -441,7 +361,7 @@
   // CSS 변수로 넘기고 되돌아오는 탄성은 CSS 스프링 곡선으로 처리합니다. 넓은 카드는 각도를 줄입니다.
   var TILT_SEL = '.state-box, .stat-tile, .value-tile, .quick-card, .post-card, .info-card, .event-item, .panel, .glass, .region-grid li, .steps li, .cta-band';
   // 입력 양식·표·편집기가 든 카드는 글을 쓰거나 고를 때 흔들리지 않도록 기울이지 않습니다.
-  function tiltable(el) { return el && !el.querySelector('form:not(.u372-acts), table, textarea, input:not(.u372-acts input), select'); }
+  function tiltable(el) { return el && !el.querySelector('form, table, textarea, input, select'); }
   if (window.matchMedia('(hover: hover) and (prefers-reduced-motion: no-preference)').matches) {
     var tiltCur = null;
     function untilt(el) { if (!el) return; el.classList.remove('is-tilt'); el.style.setProperty('--trx', '0deg'); el.style.setProperty('--try', '0deg'); el.style.setProperty('--hot', '0'); }

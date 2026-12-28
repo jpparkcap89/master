@@ -36,13 +36,12 @@
     root.innerHTML = (msg ? '<div class="notice-bar" role="alert" style="max-width:340px;margin:0 auto 14px">' + U.esc(msg) + '</div>' : '') +
       '<div id="login-card"></div>' +
       (CFG.GOOGLE_CLIENT_ID ? '<p class="section-desc" style="text-align:center;margin:18px 0 10px">또는</p><div id="gsi-btn" style="display:flex;justify-content:center;min-height:44px"></div>' : '');
-    // Lucian #062 이식: 버튼이 동그라미로 줄며 확인하고, 성공하면 체크 뒤 관리 화면을 엽니다.
+    // Lucian #403 이식: 버튼이 차오르는 동안 비밀번호 확인과 대시보드 자료 준비를 이어서 끝내고, 완성된 화면을 한 번에 엽니다.
     MT.login(document.getElementById('login-card'), function (pw) {
-      MT.grow.suppress++;
-      var req = MT.api.post('adminLogin', { password: pw }, '');
-      req.then(function () { MT.grow.suppress--; }, function () { MT.grow.suppress--; });
-      return req.then(function (r) {
-        return function () { idToken = r.token; saveSession(r.token); me = r.user; renderShell(); };
+      return MT.api.post('adminLogin', { password: pw }, '').then(function (r) {
+        return preload(r.token).then(function (d) {
+          return function () { idToken = r.token; saveSession(r.token); me = r.user; renderShell(d); };
+        });
       });
     });
     if (CFG.GOOGLE_CLIENT_ID) {
@@ -54,17 +53,16 @@
       });
     }
   }
+  // 대시보드 자료를 미리 받아 둡니다. 실패하면 null 을 넘겨 대시보드가 직접 다시 불러오게(오류 안내·다시 시도) 합니다.
+  function preload(token) { return MT.api.post('adminDashboard', {}, token).catch(function () { return null; }); }
   function resumeSession() {
     var t = loadSession();
     if (!t || !MT.api.isLive()) { renderLogin(); return; }
     idToken = t;
-    root.innerHTML = '<div id="login-resume"></div>';
-    MT.grow.suppress++;
-    MT.login.resume(document.getElementById('login-resume'), function () {
-      var req = MT.api.post('me', {}, idToken);
-      req.then(function () { MT.grow.suppress--; }, function () { MT.grow.suppress--; });
-      return req;
-    }, function (u) { me = u; renderShell(); }, function () { idToken = ''; saveSession(''); renderLogin(); });
+    var bar = MT.fillBar(root, '관리 화면을 여는 중');
+    Promise.all([MT.api.post('me', {}, t), preload(t)]).then(function (r) {
+      bar.done(function () { me = r[0]; renderShell(r[1]); });
+    }, function () { idToken = ''; saveSession(''); renderLogin(); });
   }
   var gsiPromise;
   function loadGsi() {
@@ -78,7 +76,7 @@
   }
   function onCredential(resp) {
     idToken = resp.credential;
-    root.innerHTML = '<div class="state-box"><span class="ico" aria-hidden="true">⏳</span><strong>계정을 확인하고 있습니다</strong></div>';
+    var bar = MT.fillBar(root, '계정을 확인하는 중');
     call('me', {}).then(function (u) {
       me = u;
       if (!isEditor()) {
@@ -88,7 +86,7 @@
         root.querySelector('[data-logout]').addEventListener('click', logout);
         return;
       }
-      renderShell();
+      return preload(idToken).then(function (d) { bar.done(function () { renderShell(d); }); });
     }).catch(function (e) { idToken = ''; renderLogin(e.message); });
   }
   function logout() {
@@ -103,7 +101,8 @@
     ['dashboard', '대시보드', false], ['posts', '콘텐츠', false], ['events', '일정', false], ['stats', '현황 통계', false],
     ['users', '회원', true], ['settings', '설정', true], ['logs', '감사 로그', true]
   ];
-  function renderShell() {
+  function renderShell(pre) {
+    if (pre) current = 'dashboard';
     var tabs = TABS.filter(function (t) { return !t[2] || isSuper(); });
     root.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:16px">' +
       '<p class="result-count"><strong>' + U.esc(me.displayName || me.email) + '</strong> · ' + U.esc(ROLE_LABEL[me.role]) + '</p>' +
@@ -119,20 +118,20 @@
         show();
       });
     });
-    show();
+    show(pre);
   }
   function panel() { return document.getElementById('admin-panel'); }
-  function show() {
+  function show(pre) {
     var p = panel();
     p.setAttribute('aria-labelledby', 'tab-' + current);
-    p.innerHTML = '<div class="state-box"><span class="sr-only">불러오는 중입니다</span><div class="btn" aria-hidden="true"><span class="spinner"></span></div></div>';
-    ({ dashboard: dashboard, posts: posts, events: eventsTab, stats: statsTab, users: users, settings: settings, logs: logs }[current] || dashboard)(p);
+    MT.fillBar(p, '불러오는 중');
+    ({ dashboard: dashboard, posts: posts, events: eventsTab, stats: statsTab, users: users, settings: settings, logs: logs }[current] || dashboard)(p, pre);
   }
   function fail(p, e, retry) { U.error(p, e, retry); }
 
   /* ---------- 대시보드 ---------- */
-  function dashboard(p) {
-    call('adminDashboard', {}).then(function (d) {
+  function dashboard(p, pre) {
+    (pre ? Promise.resolve(pre) : call('adminDashboard', {})).then(function (d) {
       var tile = function (k, v, tone) { return '<div class="stat-tile tone-' + tone + '"><span class="v">' + U.esc(v) + '</span><span class="k">' + k + '</span></div>'; };
       p.innerHTML = '<h2 class="section-title" style="margin-bottom:14px">대시보드</h2><div class="stat-grid">' +
         tile('심사 대기', d.pending, 'peach') + tile('게시 중', d.published, 'mint') + tile('임시저장', d.draft, 'blue') + tile('승인 대기 회원', d.pendingUsers, 'lavender') +
