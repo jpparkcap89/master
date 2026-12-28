@@ -116,7 +116,7 @@
     if (!adminToken() || !MT.api.isLive()) return;
     blocks.forEach(function (b) {
       var btn = document.createElement('button');
-      btn.type = 'button'; btn.className = 'pencil'; btn.innerHTML = '<span aria-hidden="true">✏️</span> 고치기';
+      btn.type = 'button'; btn.className = 'pencil'; btn.innerHTML = '<span aria-hidden="true">✏️</span>'; btn.title = '고치기';
       var h = b.items.filter(function (it) { return /^H[1-3]$/.test(it.el.nodeName); })[0];
       btn.setAttribute('aria-label', (h ? h.el.textContent.trim() : b.sec.classList.contains('site-footer') ? '바닥글' : '이 구역') + ' 고치기');
       btn.addEventListener('click', function () { openEditor(b); });

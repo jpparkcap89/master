@@ -406,7 +406,7 @@ main{display:block;animation:pageIn .5s ease both}
 
 /* ---------- 관리자 문구 편집 ---------- */
 .has-pencil{position:relative}
-.pencil{position:absolute;top:14px;right:max(16px,calc((100% - var(--content-max))/2));z-index:5;display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 14px;border:1px solid var(--line-2);border-radius:999px;background:#fff;color:var(--primary);font:inherit;font-size:13.5px;font-weight:700;box-shadow:0 6px 18px rgba(37,76,103,.16);cursor:pointer}
+.pencil{position:absolute;top:14px;right:max(16px,calc((100% - var(--content-max))/2));z-index:5;display:grid;place-items:center;width:40px;height:40px;padding:0;border:1px solid var(--line-2);border-radius:999px;background:#fff;color:var(--primary);font:inherit;font-size:17px;line-height:1;box-shadow:0 6px 18px rgba(37,76,103,.16);cursor:pointer}
 .pencil:hover{background:var(--primary);color:#fff}
 .has-pencil:has(>.pencil:hover){outline:2px dashed var(--sage);outline-offset:-6px}
 .text-form{display:grid;gap:14px}

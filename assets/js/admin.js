@@ -143,7 +143,7 @@
   function pagesTab(p) {
     var list = [['index.html', '🏠', '첫 화면']].concat(TX.SECTIONS.filter(function (s) { return !s.optional; }).map(function (s) { return ['pages/' + s.page, s.emoji, s.title]; }),
       [['pages/privacy.html', '🔐', '개인정보처리방침'], ['pages/terms.html', '📄', '이용약관·저작권']]);
-    p.innerHTML = '<h2 class="section-title" style="margin-bottom:6px">페이지 문구</h2><p class="section-desc" style="margin-bottom:14px">페이지를 열면 구역마다 ✏️ 고치기 버튼이 보입니다. 누르면 그 자리에서 바로 고칠 수 있습니다.</p>' +
+    p.innerHTML = '<h2 class="section-title" style="margin-bottom:6px">페이지 문구</h2><p class="section-desc" style="margin-bottom:14px">페이지를 열면 구역마다 ✏️ 버튼이 보입니다. 누르면 그 자리에서 바로 고칠 수 있습니다.</p>' +
       '<div class="page-links">' + list.map(function (x) { return '<a href="' + CFG.BASE + x[0] + '"><span aria-hidden="true">' + x[1] + '</span>' + U.esc(x[2]) + '<span class="go" aria-hidden="true">✏️</span></a>'; }).join('') + '</div>' +
       '<p class="field-hint" style="margin-top:14px">바닥글의 운영 주체는 어느 페이지에서나 맨 아래에서 고칠 수 있고, 문의 이메일은 설정에서 바꿉니다.</p>';
   }
