@@ -245,6 +245,8 @@
 .u062.mt-login .u062-logo svg{width:24px;height:24px;fill:none;stroke:#fff;stroke-width:1.8;stroke-linejoin:round}
 .u062.mt-login .u062-go{margin-top:12px;background:var(--primary);color:#fff}
 .u062.mt-login .u062-go.ok{background:var(--ux-mint)}
+/* 브라우저가 저장된 비밀번호를 채울 때 생기는 파란 배경이 칸 모양과 어긋나지 않게 투명 처리 */
+.u062.mt-login input:-webkit-autofill{-webkit-text-fill-color:var(--ux-ink);transition:background-color 99999s ease-out}
 @keyframes mtl-in{from{opacity:0;transform:translateY(14px)}}
 .mt-resume{display:flex;flex-direction:column;align-items:center;gap:14px;padding:72px 0;color:var(--ink-3);font-size:14.5px;animation:mtl-fade .4s ease .3s backwards}
 .mt-resume i{width:26px;height:26px;border-radius:50%;border:2.5px solid var(--primary);border-right-color:transparent;animation:u062-spin .7s linear infinite}
