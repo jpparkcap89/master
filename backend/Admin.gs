@@ -14,7 +14,32 @@ function publicSettings_() {
   // 자료가 있는 분류만 메뉴와 탭에 보이도록 건수를 함께 알려 줍니다.
   out.counts = {};
   rows_('Posts').forEach(function (p) { if (isListed_(p)) out.counts[p.categoryId] = (out.counts[p.categoryId] || 0) + 1; });
+  out.texts = {};
+  if (ss_().getSheetByName('Texts')) rows_('Texts').forEach(function (t) { out.texts[t.id] = t.value; });
   return out;
+}
+/* 페이지 문구: { "페이지.원문해시": "새 글" }. 빈 글을 보내면 수정본을 지워 원래 글로 돌아갑니다. */
+function updateTexts_(d, user) {
+  var items = d.items && typeof d.items === 'object' ? d.items : {};
+  var keys = Object.keys(items);
+  if (!keys.length || keys.length > 100) throw err_('VALIDATION', '저장할 내용이 올바르지 않습니다.');
+  var vals = {};
+  keys.forEach(function (k) {
+    if (!/^[a-z0-9-]{1,30}\.[a-z0-9]{1,10}(-\d{1,3})?$/.test(k)) throw err_('VALIDATION', '문구 위치 정보가 올바르지 않습니다.');
+    vals[k] = str_(items[k], 3000, '문구');
+  });
+  return withLock_(function () {
+    ensureSheet_('Texts');
+    var now = nowIso_();
+    keys.forEach(function (k) {
+      var cur = findBy_('Texts', 'id', k);
+      if (!vals[k]) { if (cur) remove_('Texts', k); return; }
+      if (cur) update_('Texts', k, { value: vals[k], updatedAt: now, updatedBy: user.email });
+      else insert_('Texts', { id: k, value: vals[k], updatedAt: now, updatedBy: user.email });
+    });
+    audit_(user, 'texts.update', 'Texts', '', 'ok', keys.join(', '));
+    return { saved: keys.length };
+  });
 }
 function updateSettings_(d, user) {
   var vals = {

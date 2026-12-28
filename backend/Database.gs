@@ -9,6 +9,7 @@
 
 var SCHEMA = {
   Settings: ['key', 'value', 'updatedAt'],
+  Texts: ['id', 'value', 'updatedAt', 'updatedBy'],
   Users: ['id', 'authSubject', 'email', 'displayName', 'role', 'status', 'createdAt', 'updatedAt',
     'school', 'region', 'schoolLevel', 'subject', 'position', 'consentAt'],
   Profiles: ['id', 'userId', 'displayName', 'region', 'schoolLevel', 'subject', 'expertise', 'bio', 'photoId', 'consentAt', 'visibility', 'updatedAt'],
@@ -161,6 +162,13 @@ function remove_(name, id) {
   if (!cur) throw err_('NOT_FOUND', '대상을 찾을 수 없습니다.');
   sheet_(name).deleteRow(cur._row);
   delete _memo[name];
+}
+// setup() 을 다시 실행하지 않아도 되도록, 나중에 추가된 시트가 없으면 만듭니다.
+function ensureSheet_(name) {
+  if (ss_().getSheetByName(name)) return;
+  var sh = ss_().insertSheet(name);
+  sh.getRange(1, 1, 1, SCHEMA[name].length).setValues([SCHEMA[name]]);
+  sh.setFrozenRows(1);
 }
 // 예전에 만든 시트에 새 항목 칸이 없으면 머리글만 오른쪽에 덧붙입니다(기존 데이터는 그대로).
 function ensureColumns_(name) {

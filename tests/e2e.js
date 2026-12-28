@@ -251,6 +251,29 @@ function apiServer() {
     await t.waitForSelector('#fake-gsi');
     assert.equal(JSON.stringify(gas.sheets.Users.data).includes('teacher@school.kr'), false);
   });
+  await step('문구 편집: 관리자에게만 연필, 저장하면 방문자 화면에 반영, FAQ·원래대로', async () => {
+    await t.goto(B + 'index.html'); assert.equal(await t.locator('.pencil').count(), 0, '비관리자');
+    const tok = gas.sheets.Settings.data.push(['adminPassword', 'pw', '']) && api('', 'adminLogin', { password: 'pw' }).data.token;
+    await a.evaluate((k) => sessionStorage.setItem('mt_admin_session', k), tok);
+    await a.goto(B + 'index.html'); await a.waitForSelector('.pencil');
+    assert.equal(await a.textContent('[data-account]'), '관리자');
+    if (process.env.SHOT) { await a.waitForTimeout(2500); await a.screenshot({ path: process.env.SHOT + '/pencil.png' }); }
+    await a.click('.hero .pencil');
+    const lead = a.locator('.text-form textarea').first();
+    assert.match(await lead.inputValue(), /\*\*수업과 연구/);
+    if (process.env.SHOT) { await a.waitForTimeout(600); await a.screenshot({ path: process.env.SHOT + '/pencil2.png' }); }
+    await lead.fill('새 소개 글 **강조** <img src=x onerror=alert(1)>');
+    await a.click('.modal-foot .btn-primary'); await a.waitForSelector('.modal-backdrop', { state: 'detached' });
+    assert.equal(await a.innerHTML('.hero-lead'), '새 소개 글 <strong>강조</strong> &lt;img src=x onerror=alert(1)&gt;');
+    await t.goto(B + 'index.html'); await t.waitForFunction(() => /새 소개 글/.test(document.querySelector('.hero-lead').textContent));
+    await a.goto(B + 'pages/about.html'); await a.click('section:has([data-faq]) .pencil');
+    await a.locator('.text-form .field:has(label:text("질문")) input').first().fill('바뀐 질문?');
+    await a.click('.modal-foot .btn-primary'); await a.waitForSelector('.u424-q:has-text("바뀐 질문?")');
+    await a.goto(B + 'index.html'); await a.click('.hero .pencil'); await a.click('[data-reset]:visible'); await a.click('.modal-foot .btn-primary');
+    await a.waitForFunction(() => /수석교사 제도를 바르게/.test(document.querySelector('.hero-lead').textContent));
+    const pid = api('tok-admin', 'adminListPosts', {}).data.items[0].id;
+    await a.goto(B + 'pages/admin.html?edit=' + pid); await a.waitForSelector('#pf-title');
+  });
   await step('콘솔 오류 없음', async () => { assert.deepEqual(errors, []); });
 
   await browser.close(); s1.close(); s2.close();

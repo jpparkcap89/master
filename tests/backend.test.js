@@ -317,3 +317,15 @@ test('회원 전용 글: 비회원에게 본문·출처·첨부가 새지 않고
   assert.equal(g.files[0].sharing, 'link');
   assert.equal(g.get({ action: 'getPost', id }).data.post.attachments.length, 1);
 });
+
+test('페이지 문구: 관리자만 고치고, 공개 설정으로 내려오며, 비우면 원래대로', () => {
+  const g = setup();
+  g.ctx.SpreadsheetApp.getActiveSpreadsheet(); delete g.sheets.Texts; // 예전 스프레드시트처럼 시트가 없는 상태
+  assert.deepEqual(g.get({ action: 'getSettings' }).data.texts, {});
+  assert.equal(g.call('member', 'updateTexts', { items: { 'index.abc': 'x' } }).error.code, 'FORBIDDEN');
+  assert.equal(g.call('admin', 'updateTexts', { items: { 'adminPassword': 'x' } }).error.code, 'VALIDATION');
+  assert.equal(g.call('admin', 'updateTexts', { items: { 'index.abc': '=1+1', 'about.k9-2': '새 글' } }).ok, true);
+  assert.deepEqual(g.get({ action: 'getSettings' }).data.texts, { 'index.abc': '=1+1', 'about.k9-2': '새 글' });
+  g.call('admin', 'updateTexts', { items: { 'index.abc': '' } });
+  assert.deepEqual(g.get({ action: 'getSettings' }).data.texts, { 'about.k9-2': '새 글' });
+});

@@ -38,11 +38,8 @@
   U.link = function (path) { return BASE + path; };
   U.postUrl = function (id) { return BASE + 'pages/post.html?id=' + encodeURIComponent(id); };
 
-  // 안전한 간이 마크다운: 모든 HTML을 이스케이프한 뒤 제한된 문법만 변환
-  U.markdown = function (text) {
-    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
-    var out = [], list = null, para = [];
-    function inline(s) {
+  // 한 줄 서식: 이스케이프한 뒤 **굵게**, `코드`, [글자](주소) 만 변환
+  U.inline = function (s) {
       s = U.esc(s);
       s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
       s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
@@ -53,7 +50,13 @@
         return '<a href="' + U.esc(u) + '"' + (ext ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + t + (ext ? '<span class="sr-only"> (새 창)</span>' : '') + '</a>';
       });
       return s;
-    }
+  };
+
+  // 안전한 간이 마크다운: 모든 HTML을 이스케이프한 뒤 제한된 문법만 변환
+  U.markdown = function (text) {
+    var lines = String(text || '').replace(/\r\n?/g, '\n').split('\n');
+    var out = [], list = null, para = [];
+    function inline(s) { return U.inline(s); }
     function flushPara() { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } }
     function flushList() { if (list) { out.push('<' + list.tag + '>' + list.items.map(function (i) { return '<li>' + inline(i) + '</li>'; }).join('') + '</' + list.tag + '>'); list = null; } }
     lines.forEach(function (line) {
@@ -83,9 +86,13 @@
     clear: function () { try { localStorage.removeItem(MKEY); } catch (e) { /* 저장소 사용 불가 */ } initAccount(); },
     _w: function (o) { try { localStorage.setItem(MKEY, JSON.stringify(o)); } catch (e) { /* 저장소 사용 불가 */ } initAccount(); }
   };
+  MT.refreshAccount = initAccount;
   function initAccount() {
-    var on = !!MT.session.get();
-    document.querySelectorAll('[data-account]').forEach(function (el) { el.textContent = on ? '내 정보' : '로그인'; });
+    var on = !!MT.session.get(), adm = !!MT.texts.adminToken();
+    document.querySelectorAll('[data-account]').forEach(function (el) {
+      el.textContent = adm ? '관리자' : on ? '내 정보' : '로그인';
+      el.closest('a').href = BASE + 'pages/' + (adm ? 'admin.html' : 'member.html');
+    });
   }
   var gsiPromise;
   MT.loadGsi = function () {
@@ -550,6 +557,7 @@
       '<div class="table-wrap"><table class="table kv"><caption>자료 정보</caption><tbody>' + rows.join('') + '</tbody></table></div>' +
       (attach ? '<div class="info-card"><h3>첨부 파일</h3><ul class="attach-list">' + attach + '</ul></div>' : '') +
       (tags ? '<div class="info-card"><h3>태그</h3><ul class="tag-list">' + tags + '</ul></div>' : '') +
+      (MT.texts.adminToken() ? '<a class="btn btn-primary" href="' + BASE + 'pages/admin.html?edit=' + encodeURIComponent(p.id) + '">✏️ 이 글 고치기</a>' : '') +
       '<button type="button" class="btn btn-secondary" data-share>🔗 주소 복사</button>' +
       '</aside></div>' +
       (related.length ? '<section class="section-tight" aria-labelledby="rel-h"><div class="section-head"><h2 id="rel-h" class="section-title">같은 분류의 자료</h2></div><div class="card-grid">' + related.slice(0, 3).map(U.card).join('') + '</div></section>' : '');
@@ -589,21 +597,13 @@
   }
 
   /* =================== 시작 =================== */
-  function faqs() {
-    document.querySelectorAll('[data-faq]').forEach(function (box) {
-      var items = [];
-      box.querySelectorAll('dt').forEach(function (dt) { var dd = dt.nextElementSibling; items.push({ q: dt.textContent.trim(), a: dd ? dd.textContent.trim() : '' }); });
-      if (items.length) MT.faq(box, items);
-    });
-  }
-
   document.addEventListener('DOMContentLoaded', function () {
+    MT.texts.init();
     initHeader();
     initAccount();
     initMenu();
     initSettings();
     initSampleNotice();
-    faqs();
     var page = document.body.getAttribute('data-page');
     if (page === 'home') home();
     else if (page === 'section') sectionPage();

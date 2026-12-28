@@ -14,7 +14,7 @@ const require = createRequire(import.meta.url);
 const TX = require('../assets/js/taxonomy.js');
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SITE = 'https://www.masterteacher.kr';
-const VERSION = '20261228d';
+const VERSION = '20261228e';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -144,6 +144,7 @@ ${footer(b)}
 <script src="${b}assets/js/api.js?v=${VERSION}"></script>
 <script src="${b}assets/js/lucian.js?v=${VERSION}"></script>
 <script src="${b}assets/js/app.js?v=${VERSION}"></script>
+<script src="${b}assets/js/edit.js?v=${VERSION}"></script>
 ${scripts.map((s) => `<script src="${b}${s}?v=${VERSION}"></script>`).join('\n')}
 </body>
 </html>

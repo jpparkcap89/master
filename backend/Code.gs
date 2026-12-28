@@ -16,7 +16,7 @@
  */
 
 var APP = {
-  VERSION: '1.1.0',
+  VERSION: '1.2.0',
   PAGE_DEFAULT: 12,
   PAGE_MAX: 30,
   PUBLIC_CACHE_SEC: 120,
@@ -67,6 +67,7 @@ var PRIVATE_ACTIONS = {
   saveStatistic: function (p, u) { requireRole_(u, 'editor'); return saveStatistic_(p, u); },
   deleteStatistic: function (p, u) { requireRole_(u, 'editor'); return deleteStatistic_(p, u); },
   // 관리
+  updateTexts: function (p, u) { requireRole_(u, 'editor'); return updateTexts_(p, u); },
   adminDashboard: function (p, u) { requireRole_(u, 'editor'); return adminDashboard_(); },
   manageUsers: function (p, u) { requireRole_(u, 'super_admin'); return manageUsers_(p, u); },
   getAdminSettings: function (p, u) { requireRole_(u, 'super_admin'); return publicSettings_(); },
@@ -148,7 +149,7 @@ function cacheVersion_() {
   return v;
 }
 function bumpCache_() {
-  var v = String(Date.now());
+  var v = Date.now() + '-' + Math.random().toString(36).slice(2, 8); // 같은 순간에 두 번 저장해도 캐시가 새로 만들어지도록
   PropertiesService.getScriptProperties().setProperty('CACHE_VER', v);
   CacheService.getScriptCache().put('pubver', v, 21600);
 }
